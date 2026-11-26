@@ -230,7 +230,7 @@ export default function RichNote({ note, bible, inline, onSave, onDelete, onOpen
     const { granted, canAskAgain } = await requestRecordingPermissionsAsync();
     if (granted) return true;
     Alert.alert('Microphone needed',
-      'My Guide uses the microphone to turn speech into text. It is processed on your phone and never recorded or sent anywhere.',
+      'Lamp uses the microphone to turn speech into text. It is processed on your phone and never recorded or sent anywhere.',
       [{ text: 'Not now', style: 'cancel' }, ...(canAskAgain ? [] : [{ text: 'Open settings', onPress: () => Linking.openSettings() }])]);
     return false;
   }

@@ -17,7 +17,7 @@ export default class ErrorScreen extends Component {
   render() {
     const { error } = this.state;
     if (!error) return this.props.children;
-    const report = `My Guide error\n${error?.message ?? error}\n\n${error?.stack ?? ''}`;
+    const report = `Lamp error\n${error?.message ?? error}\n\n${error?.stack ?? ''}`;
     return (
       <ScrollView style={styles.page} contentContainerStyle={styles.body}>
         <Text style={styles.title}>Something went wrong</Text>

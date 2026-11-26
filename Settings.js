@@ -143,7 +143,7 @@ export default function Settings({ visible, state, streak, voices, onChange, onS
           <Text style={styles.buttonText}>Done</Text>
         </Pressable>
 
-        <Text style={styles.credit}>My Guide · made by BBotnics Industries</Text>
+        <Text style={styles.credit}>Lamp · made by BBotnics Industries</Text>
         <Text style={styles.footnote}>Bible texts from eBible.org: public domain, except where a licence is shown in the translation list. Natural voices: Piper models. Speech to text: Kroko ASR by Banafo (CC BY-SA 4.0). Both run on sherpa-onnx.</Text>
         <View style={styles.legal}>
           {[['Privacy policy', 'PRIVACY.md'], ['Terms of use', 'TERMS.md']].map(([label, file]) => (

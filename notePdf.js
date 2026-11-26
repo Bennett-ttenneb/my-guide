@@ -62,7 +62,7 @@ export async function noteHtml(note, bible) {
   </style></head><body>
     <h1>${esc(note.title || 'Note')}</h1><div class="meta">${esc(date)}</div>
     ${parts.join('\n')}
-    <footer>Made with My Guide by BBotnics Industries</footer>
+    <footer>Made with Lamp by BBotnics Industries</footer>
   </body></html>`;
 }
 

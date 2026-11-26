@@ -1,18 +1,18 @@
-# Google Play listing — My Guide
+# Google Play listing — Lamp
 
 Everything to paste into Play Console. Graphics are in this folder.
 
 ## Main store listing
 
 **App name** (max 30):
-My Guide: Bible & Notes
+Lamp: Bible & Notes
 
 **Short description** (max 80):
 Offline Bible that reads to you, with sermon notes, devotionals and Bible plans
 
 **Full description** (max 4000):
 
-My Guide is a free Bible app that works without internet. It reads the Bible to you every morning, helps you finish the whole Bible, and gives you a notebook that listens to the sermon with you.
+Lamp is a free Bible app that works without internet. It reads the Bible to you every morning, helps you finish the whole Bible, and gives you a notebook that listens to the sermon with you.
 
 READ AND LISTEN
 • 14 Bible versions built in, no internet needed: KJV, World English Bible, Berean Standard Bible, ASV, Young's Literal, Darby, Geneva 1599, Douay-Rheims and more, plus isiNdebele and Setswana

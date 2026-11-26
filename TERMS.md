@@ -1,13 +1,13 @@
 # Terms of Use
 
-**My Guide** — by BBotnics Industries
+**Lamp** — by BBotnics Industries
 Last updated: 6 November 2026
 
-By installing or using My Guide ("the app") you agree to these terms. If you do not agree, please do not use the app.
+By installing or using Lamp ("the app") you agree to these terms. If you do not agree, please do not use the app.
 
 ## 1. The app
 
-My Guide is a free Bible reading app made by BBotnics Industries. It lets you read and listen to the Bible, follow reading plans, read devotionals and prayers, and keep your own notes. There is no charge, no subscription and no account.
+Lamp is a free Bible reading app made by BBotnics Industries. It lets you read and listen to the Bible, follow reading plans, read devotionals and prayers, and keep your own notes. There is no charge, no subscription and no account.
 
 ## 2. Use of the app
 

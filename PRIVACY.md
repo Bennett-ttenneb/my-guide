@@ -1,13 +1,13 @@
 # Privacy Policy
 
-**My Guide** — by BBotnics Industries
+**Lamp** — by BBotnics Industries
 Last updated: 10 November 2026
 
-My Guide is an offline Bible app. This policy explains what information the app uses and where it goes. In short: **everything you create stays on your phone. We do not collect, receive, sell or share any of your information.**
+Lamp is an offline Bible app. This policy explains what information the app uses and where it goes. In short: **everything you create stays on your phone. We do not collect, receive, sell or share any of your information.**
 
 ## 1. Information we collect
 
-**None.** My Guide has no accounts, no sign-in, no advertising, no analytics and no tracking. BBotnics Industries does not run any server that the app talks to, and we never receive your notes, highlights, reading history, recordings, photos or any other information.
+**None.** Lamp has no accounts, no sign-in, no advertising, no analytics and no tracking. BBotnics Industries does not run any server that the app talks to, and we never receive your notes, highlights, reading history, recordings, photos or any other information.
 
 ## 2. Information stored on your phone
 
@@ -39,7 +39,7 @@ You can refuse or withdraw any permission in your phone's settings. The rest of 
 
 The Bibles, devotionals and prayers are built into the app and work fully offline.
 
-When the app opens and your phone is online, it asks **GitHub** (api.github.com) for the number of the latest My Guide release, so it can tell you when an update is available. This request contains no information about you or your use of the app. If you are offline, nothing happens.
+When the app opens and your phone is online, it asks **GitHub** (api.github.com) for the number of the latest Lamp release, so it can tell you when an update is available. This request contains no information about you or your use of the app. If you are offline, nothing happens.
 
 The only other time the app connects to the internet is if you choose to **download a natural AI voice** (about 20 MB each) or **the speech-to-text model** (about 55 MB). The app then contacts **GitHub** (github.com and api.github.com) to download the voice models published by the sherpa-onnx project. Like any website, GitHub receives standard technical information such as your IP address when the download happens; this is covered by [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement). No personal information from the app is sent.
 
@@ -53,7 +53,7 @@ With the **phone voice**, text is spoken by your phone's built-in text-to-speech
 
 ## 7. Children
 
-My Guide is suitable for all ages and collects no information from anyone, including children.
+Lamp is suitable for all ages and collects no information from anyone, including children.
 
 ## 8. Your rights
 

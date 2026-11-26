@@ -1,8 +1,8 @@
-# My Guide
+# Lamp
 
-**A free, offline Bible app for Android — by BBotnics Industries.**
+**A free, offline Bible app for Android — by BBotnics Industries.** (Formerly called My Guide.)
 
-My Guide reads the Bible to you every morning, keeps your place, and gives you everything you need to study, pray and take notes — with no internet, no account and no ads.
+Lamp reads the Bible to you every morning, keeps your place, and gives you everything you need to study, pray and take notes — with no internet, no account and no ads.
 
 ## Download
 
@@ -19,7 +19,7 @@ Get the latest APK from the **[Releases page](https://github.com/Bennett-ttenneb
 
 **Listening**
 - Reads the Bible aloud, highlighting each verse as it goes
-- Morning reminder that opens today's reading
+- Morning reminder: tap it and today's reading starts aloud (opening the app any other way stays quiet)
 - Play through the night with a sleep timer (15 minutes to 8 hours)
 - Optional natural AI voices (Piper, 8 voices, about 20 MB each, then offline)
 
@@ -37,7 +37,7 @@ Get the latest APK from the **[Releases page](https://github.com/Bennett-ttenneb
 
 ## Privacy
 
-Everything you create stays on your phone. My Guide has no accounts, analytics or ads, and BBotnics Industries never receives your data. See the [Privacy Policy](PRIVACY.md) and [Terms of Use](TERMS.md).
+Everything you create stays on your phone. Lamp has no accounts, analytics or ads, and BBotnics Industries never receives your data. See the [Privacy Policy](PRIVACY.md) and [Terms of Use](TERMS.md).
 
 ## Building it yourself
 

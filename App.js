@@ -90,16 +90,24 @@ export default function App() {
       }
       if (loaded.translation.startsWith('imp-') && !(await loadImported(loaded.translation))) loaded = { ...loaded, translation: 'web' };
       if (loaded.lastDay === dayKey()) return setState(loaded);
-      // Opening the app before today's reading is done goes straight to it and starts reading.
-      const today = todaysReading(loaded);
-      const morning = persist({ ...loaded, pos: today[0] });
-      setState(morning);
-      read(morning, { chapters: today });
+      // Opening the app before today's reading is done goes straight to it; reading aloud starts only from the reminder.
+      setState(persist({ ...loaded, pos: todaysReading(loaded)[0] }));
     });
     Speech.getAvailableVoicesAsync().then((all) =>
       setVoices(all.filter((v) => v.language.startsWith('en')).sort((a, b) => a.name.localeCompare(b.name))));
     return () => stopSpeaking();
   }, []);
+
+  // Tapping today's morning reminder (app closed or already open) starts today's reading aloud.
+  const reminder = Notifications.useLastNotificationResponse();
+  useEffect(() => {
+    if (!state || !reminder) return;
+    Notifications.clearLastNotificationResponse();
+    if (dayKey(new Date(reminder.notification.date)) !== dayKey() || state.lastDay === dayKey()) return;
+    const today = todaysReading(state);
+    update({ pos: today[0] });
+    read({ ...state, pos: today[0] }, { chapters: today });
+  }, [reminder, !!state]);
 
   useEffect(() => {
     if (state) scheduleMorning(state.hour);
@@ -390,7 +398,7 @@ export default function App() {
       <View style={styles.header}>
         <View>
           <Text style={styles.brand}>{greetingFor(state.name)}</Text>
-          <Text style={styles.byline}>My Guide · by BBotnics Industries</Text>
+          <Text style={styles.byline}>Lamp · by BBotnics Industries</Text>
         </View>
         <Pressable onPress={() => setSheet('settings')} style={styles.chip} accessibilityRole="button" accessibilityLabel={`Streak ${streak} days. Open settings`}>
           <Text style={styles.chipText}>🔥 {streak}   ⚙</Text>

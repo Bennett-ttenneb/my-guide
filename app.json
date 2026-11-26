@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "My Guide",
+    "name": "Lamp",
     "slug": "morning-bible",
-    "version": "2.3.4",
+    "version": "2.4.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -32,14 +32,14 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "Allow My Guide to record voice notes."
+          "microphonePermission": "Allow Lamp to record voice notes."
         }
       ],
       [
         "expo-image-picker",
         {
-          "photosPermission": "Allow My Guide to add your photos to notes.",
-          "cameraPermission": "Allow My Guide to take photos for your notes."
+          "photosPermission": "Allow Lamp to add your photos to notes.",
+          "cameraPermission": "Allow Lamp to take photos for your notes."
         }
       ],
       "expo-asset",
