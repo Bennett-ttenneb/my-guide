@@ -1,12 +1,13 @@
 import { useEffect, useState, useMemo } from 'react';
 import { FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { useTheme } from './theme';
 import { parseKey, refName } from './nav';
 import { normalizeNote, noteText } from './RichNote';
 
 const when = (ms) => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 
-const ICONS = { check: '☑', audio: '🎙', image: '🖼', drawing: '✍' };
+const ICONS = { check: 'checkbox-marked-outline', audio: 'microphone', image: 'image-outline', drawing: 'draw' };
 
 // Notes (title, text, checklists, recordings, photos, drawings) plus every note written on a verse, newest first.
 export default function Notes({ quickNotes, marks, bible, onNew, onEditQuick, onEditVerse, onGo }) {
@@ -15,7 +16,7 @@ export default function Notes({ quickNotes, marks, bible, onNew, onEditQuick, on
   const items = [
     ...quickNotes.map((n) => {
       const note = normalizeNote(n);
-      const kinds = [...new Set(note.blocks.map((b) => ICONS[b.type]).filter(Boolean))].join(' ');
+      const kinds = [...new Set(note.blocks.map((b) => ICONS[b.type]).filter(Boolean))];
       return { ...n, kind: 'quick', title: note.title, text: noteText(note), kinds, date: n.updated ?? n.date };
     }),
     ...Object.entries(marks).filter(([, m]) => m.note).map(([key, m]) => ({ id: key, text: m.note, date: m.date ?? 0, kind: 'verse', ref: parseKey(key) })),
@@ -24,7 +25,7 @@ export default function Notes({ quickNotes, marks, bible, onNew, onEditQuick, on
   return (
     <View style={{ flex: 1 }}>
       <Pressable onPress={onNew} style={styles.newBtn} accessibilityRole="button">
-        <Text style={styles.addText}>＋  New note</Text>
+        <Text style={styles.addText}><Icon name="plus" size={17} />  New note</Text>
       </Pressable>
       <FlatList
         data={items}
@@ -44,7 +45,7 @@ export default function Notes({ quickNotes, marks, bible, onNew, onEditQuick, on
             {item.text ? <Text style={styles.text} numberOfLines={4}>{item.text}</Text> : null}
             <View style={styles.footer}>
               {item.date > 0 && <Text style={styles.date}>{when(item.date)}</Text>}
-              {item.kinds ? <Text style={styles.date}>{item.kinds}</Text> : null}
+              {item.kinds?.map((k) => <Icon key={k} name={k} style={styles.date} />)}
             </View>
           </Pressable>
         )}

@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { useTheme } from './theme';
 import { chapterName, dayChapters, perDay, planProgress, planStatus } from './plan';
 
@@ -39,15 +40,15 @@ export default function PlanView({ visible, state, onClose, onMark, onOpen, onLi
             <Text style={styles.catchTitle}>You’re {behind} day{behind > 1 ? 's' : ''} behind</Text>
             <Text style={styles.catchText}>Next missed: day {completed + 1}, {label(completed + 1)}.</Text>
             <View style={styles.row}>
-              <Pressable onPress={() => onListen(dayChapters(state.plan, completed + 1))} style={styles.btn} accessibilityRole="button"><Text style={styles.btnText}>▶ Listen</Text></Pressable>
-              <Pressable onPress={() => onMark(completed + 1)} style={styles.btn} accessibilityRole="button"><Text style={styles.btnText}>✓ Mark day {completed + 1}</Text></Pressable>
+              <Pressable onPress={() => onListen(dayChapters(state.plan, completed + 1))} style={styles.btn} accessibilityRole="button"><Text style={styles.btnText}><Icon name="play" size={15} color="#fff" /> Listen</Text></Pressable>
+              <Pressable onPress={() => onMark(completed + 1)} style={styles.btn} accessibilityRole="button"><Text style={styles.btnText}><Icon name="check" size={15} color="#fff" /> Mark day {completed + 1}</Text></Pressable>
               {behind > 1 && (
                 <Pressable onPress={() => onMark(completed + behind)} style={styles.btnGhost} accessibilityRole="button"><Text style={styles.btnGhostText}>Mark all {behind}</Text></Pressable>
               )}
             </View>
           </View>
         ) : (
-          <Text style={styles.onTrack}>✓ You’re on track</Text>
+          <Text style={styles.onTrack}><Icon name="check" size={16} color={c.accent} /> You’re on track</Text>
         )}
 
         <FlatList
@@ -64,7 +65,7 @@ export default function PlanView({ visible, state, onClose, onMark, onOpen, onLi
                   <Text style={[styles.dayChapters, done && styles.doneText]} numberOfLines={1}>{label(n)}</Text>
                 </Pressable>
                 <Pressable onPress={() => onMark(done ? n - 1 : n)} style={[styles.tick, done && styles.tickOn]} accessibilityRole="checkbox" accessibilityState={{ checked: done }} accessibilityLabel={`Day ${n} read`}>
-                  <Text style={[styles.tickText, done && { color: '#fff' }]}>✓</Text>
+                  <Icon name="check" style={[styles.tickText, done && { color: '#fff' }]} />
                 </Pressable>
               </View>
             );

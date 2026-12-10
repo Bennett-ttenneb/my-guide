@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, Alert, FlatList, Linking, Modal, PanResponder, Pressable, Share, StyleSheet, Text, useColorScheme, useWindowDimensions, View } from 'react-native';
+import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { DARK, LIGHT, ThemeContext, useTheme } from './theme';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
@@ -310,10 +311,10 @@ export default function App() {
     <>
           <View style={styles.toolbar}>
             <Pressable style={[styles.pill, { flex: 1 }]} onPress={() => setSheet('nav')} accessibilityRole="button" accessibilityLabel={`${chapterName(pos)}. Navigate`}>
-              <Text style={styles.pillText}>{chapterName(pos)} ▾</Text>
+              <Text style={styles.pillText}>{chapterName(pos)}  <Icon name="chevron-down" size={17} color={c.bg} /></Text>
             </Pressable>
             <Pressable style={styles.pill} onPress={() => setSheet('translation')} accessibilityRole="button" accessibilityLabel="Choose translation">
-              <Text style={styles.pillText}>{translationOf(state)?.short ?? 'WEB'} ▾</Text>
+              <Text style={styles.pillText}>{translationOf(state)?.short ?? 'WEB'}  <Icon name="chevron-down" size={17} color={c.bg} /></Text>
             </Pressable>
           </View>
 
@@ -325,13 +326,13 @@ export default function App() {
               </Pressable>
               <Pressable style={styles.bannerBtn} accessibilityRole="button" accessibilityLabel="Listen to today's reading"
                 onPress={() => { go(today[0]); read({ ...state, pos: today[0] }, { chapters: today }); }}>
-                <Text style={styles.bannerBtnText}>▶</Text>
+                <Icon name="play" style={styles.bannerBtnText} />
               </Pressable>
               <Pressable style={styles.bannerBtn} accessibilityRole="button" accessibilityLabel="Mark today's reading as read" onPress={() => update(finishToday)}>
-                <Text style={styles.bannerBtnText}>✓</Text>
+                <Icon name="check" style={styles.bannerBtnText} />
               </Pressable>
               <Pressable style={styles.bannerBtn} accessibilityRole="button" accessibilityLabel="Open reading plan" onPress={() => setSheet('plan')}>
-                <Text style={styles.bannerBtnText}>📅</Text>
+                <Icon name="calendar-month-outline" style={styles.bannerBtnText} />
               </Pressable>
             </View>
           )}
@@ -361,7 +362,8 @@ export default function App() {
                       mark?.color && { backgroundColor: COLORS[mark.color], color: c.onHighlight },
                       index === speakingVerse && styles.reading]}>
                       <Text style={styles.verseNum}>{index + 1}  </Text>{item}
-                      {bookmarks.includes(keyOf(index)) ? '  🔖' : ''}{mark?.note ? '  📝' : ''}
+                      {bookmarks.includes(keyOf(index)) && <>{'  '}<Icon name="bookmark" size={fontSize - 2} color={c.accent} /></>}
+                      {mark?.note && <>{'  '}<Icon name="note-text-outline" size={fontSize - 2} color={c.accent} /></>}
                     </Text>
                   </Pressable>
                 );
@@ -374,10 +376,10 @@ export default function App() {
               <Text style={styles.navText}>‹</Text>
             </Pressable>
             <Pressable style={styles.play} onPress={() => (speaking ? stop() : read(state))} accessibilityRole="button">
-              <Text style={styles.playText}>{speaking ? '■  Stop' : '▶  Read aloud'}</Text>
+              <Text style={styles.playText}><Icon name={speaking ? 'stop' : 'play'} size={20} color="#fff" />{speaking ? '  Stop' : '  Read aloud'}</Text>
             </Pressable>
             <Pressable style={styles.navBtn} onPress={() => setSheet('sleep')} accessibilityRole="button" accessibilityLabel="Play through the night">
-              <Text style={styles.moon}>🌙</Text>
+              <Icon name="moon-waning-crescent" style={styles.moon} />
             </Pressable>
             <Pressable style={styles.navBtn} onPress={() => go(step(pos, 1))} accessibilityRole="button" accessibilityLabel="Next chapter">
               <Text style={styles.navText}>›</Text>
@@ -401,7 +403,7 @@ export default function App() {
           <Text style={styles.byline}>Lamp · by BBotnics Industries</Text>
         </View>
         <Pressable onPress={() => setSheet('settings')} style={styles.chip} accessibilityRole="button" accessibilityLabel={`Streak ${streak} days. Open settings`}>
-          <Text style={styles.chipText}>🔥 {streak}   ⚙</Text>
+          <Text style={styles.chipText}><Icon name="fire" size={17} color={c.accent} /> {streak}   <Icon name="cog-outline" size={17} color={c.accent} /></Text>
         </Pressable>
       </View>
 
@@ -442,13 +444,13 @@ export default function App() {
                     style={[styles.swatch, { backgroundColor: hex }, marks[sel.key]?.color === name && styles.swatchOn]} />
                 ))}
                 <Pressable onPress={() => setMark(sel.key, { color: undefined })} accessibilityRole="button" accessibilityLabel="Remove highlight" style={[styles.swatch, styles.swatchClear]}>
-                  <Text style={styles.clearText}>✕</Text>
+                  <Icon name="close" style={styles.clearText} />
                 </Pressable>
               </View>
-              <ActionRow icon="📝" label={marks[sel.key]?.note ? 'Edit note' : 'Add note'} onPress={() => { setSelected(null); editVerseNote(sel.key, sel.ref, sel.text); }} />
-              <ActionRow icon="🔖" label={bookmarks.includes(sel.key) ? 'Remove bookmark' : 'Bookmark'} onPress={() => { toggleBookmark(sel.key); setSelected(null); }} />
-              <ActionRow icon="▶" label="Read aloud from here" onPress={() => { setSelected(null); read(state, sel.i); }} />
-              <ActionRow icon="↗" label="Share verse" onPress={() => { setSelected(null); Share.share({ message: `${sel.text}\n— ${sel.ref} (${translationOf(state)?.short})` }); }} />
+              <ActionRow icon="pencil-outline" label={marks[sel.key]?.note ? 'Edit note' : 'Add note'} onPress={() => { setSelected(null); editVerseNote(sel.key, sel.ref, sel.text); }} />
+              <ActionRow icon="bookmark-outline" label={bookmarks.includes(sel.key) ? 'Remove bookmark' : 'Bookmark'} onPress={() => { toggleBookmark(sel.key); setSelected(null); }} />
+              <ActionRow icon="play" label="Read aloud from here" onPress={() => { setSelected(null); read(state, sel.i); }} />
+              <ActionRow icon="share-variant-outline" label="Share verse" onPress={() => { setSelected(null); Share.share({ message: `${sel.text}\n— ${sel.ref} (${translationOf(state)?.short})` }); }} />
             </Pressable>
           )}
         </Pressable>
@@ -472,13 +474,13 @@ export default function App() {
               <Pressable style={styles.menuRow} accessibilityRole="button" onLongPress={t.id.startsWith('imp-') ? () => removeBible(t) : undefined}
                 onPress={() => { stop(); setSheet(null); setTarget(0); update({ translation: t.id }); }}>
                 <Text style={[styles.menuText, t.id === state.translation && styles.menuCurrent]}>
-                  {t.id === state.translation ? '✓ ' : ''}{t.short} · {t.name}
+                  {t.id === state.translation && <><Icon name="check" size={17} color={c.accent} />{' '}</>}{t.short} · {t.name}
                 </Text>
                 {t.copyright !== 'Public domain' && <Text style={styles.menuSub}>{t.copyright}{t.id.startsWith('imp-') ? ' · long-press to remove' : ''}</Text>}
               </Pressable>
             )} />
             <Pressable style={[styles.menuRow, { borderBottomWidth: 0 }]} onPress={importBible} accessibilityRole="button">
-              <Text style={[styles.menuText, styles.menuCurrent]}>＋ Import a Bible file…</Text>
+              <Text style={[styles.menuText, styles.menuCurrent]}><Icon name="plus" size={17} color={c.accent} /> Import a Bible file…</Text>
               <Text style={styles.menuSub}>OSIS, USFX or Zefania XML, MySword or e-Sword</Text>
             </Pressable>
           </View>
@@ -503,7 +505,7 @@ export default function App() {
       <Modal visible={sheet === 'sleep'} transparent animationType="fade" onRequestClose={() => setSheet(null)}>
         <Pressable style={styles.backdrop} onPress={() => setSheet(null)}>
           <View style={styles.menu}>
-            <Text style={styles.menuTitle}>🌙 Play through the night</Text>
+            <Text style={styles.menuTitle}>Play through the night</Text>
             <Text style={[styles.menuSub, { marginBottom: 8 }]}>Keeps reading from {chapterName(pos)} onwards, chapter after chapter, then stops by itself. You can turn the screen off. Uses the phone voice, which keeps going with the screen off.</Text>
             {SLEEP.map(([label, minutes]) => (
               <Pressable key={minutes} style={styles.menuRow} accessibilityRole="button" onPress={() => { setSheet(null); read(state, { minutes }); }}>
@@ -525,7 +527,7 @@ function ActionRow({ icon, label, onPress }) {
   const styles = useMemo(() => makeStyles(c), [c]);
   return (
     <Pressable onPress={onPress} style={styles.actionRow} accessibilityRole="button">
-      <Text style={styles.actionIcon}>{icon}</Text>
+      <Icon name={icon} style={styles.actionIcon} />
       <Text style={styles.menuText}>{label}</Text>
     </Pressable>
   );
@@ -556,7 +558,7 @@ const makeStyles = (c) => StyleSheet.create({
   bannerSub: { color: c.muted, fontSize: 13, marginTop: 2 },
   bannerBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center', marginLeft: 8 },
   bannerBtnText: { color: c.accent, fontSize: 18, fontWeight: '700' },
-  moon: { fontSize: 22 },
+  moon: { fontSize: 24, color: c.text },
   menuSub: { fontSize: 13, color: c.muted, marginBottom: 4 },
   reader: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24 },
   verse: { color: c.text, marginBottom: 10, borderRadius: 6 },
@@ -584,5 +586,5 @@ const makeStyles = (c) => StyleSheet.create({
   swatchClear: { backgroundColor: c.card, alignItems: 'center', justifyContent: 'center' },
   clearText: { fontSize: 16, color: c.muted },
   actionRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, borderBottomWidth: 1, borderBottomColor: c.soft },
-  actionIcon: { fontSize: 18, width: 28, textAlign: 'center' },
+  actionIcon: { fontSize: 20, width: 28, textAlign: 'center', color: c.accent },
 });

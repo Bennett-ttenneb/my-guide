@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { useTheme } from './theme';
 import { TOPICS } from './topics';
 import { parseRange, rangeText, refName } from './nav';
@@ -47,7 +48,7 @@ export default function Devotions({ bible, speaking, onRead, onStop, onGo }) {
     <View style={{ gap: 10, marginBottom: 6 }}>
       <Pressable style={styles.today} onPress={() => setDay(today)} accessibilityRole="button" accessibilityLabel={`Today's devotional: ${today.section.heading}`}>
         <Text style={styles.todayLabel}>TODAY’S DEVOTIONAL · {longDate(today.key).toUpperCase()}</Text>
-        <Text style={styles.todayTitle}>{today.topic.icon} {today.section.heading}</Text>
+        <Text style={styles.todayTitle}><Icon name={today.topic.icon} size={20} color={c.accent} /> {today.section.heading}</Text>
         <Text style={styles.todayVerse} numberOfLines={3}>“{passages([today.verse])[0].text}” — {passages([today.verse])[0].label}</Text>
         <Text style={styles.todayMore}>Read today’s devotional ›</Text>
       </Pressable>
@@ -75,7 +76,7 @@ export default function Devotions({ bible, speaking, onRead, onStop, onGo }) {
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24, gap: 10 }}
         renderItem={({ item: t }) => (
           <Pressable style={styles.card} onPress={() => setOpen(t)} accessibilityRole="button" accessibilityLabel={`${t.title}. ${t.summary}`}>
-            <Text style={styles.icon}>{t.icon}</Text>
+            <Icon name={t.icon} style={styles.icon} />
             <Text style={styles.cardTitle}>{t.title}</Text>
             <Text style={styles.cardSummary} numberOfLines={3}>{t.summary}</Text>
           </Pressable>
@@ -95,7 +96,7 @@ export default function Devotions({ bible, speaking, onRead, onStop, onGo }) {
             renderItem={({ item: d, index }) => (
               <Pressable style={styles.histRow} onPress={() => { setHistory(false); setDay(d); }} accessibilityRole="button">
                 <Text style={styles.histDate}>{index === 0 ? 'Today' : longDate(d.key)}</Text>
-                <Text style={styles.histTitle}>{d.topic.icon} {d.section.heading}</Text>
+                <Text style={styles.histTitle}><Icon name={d.topic.icon} size={17} color={c.accent} /> {d.section.heading}</Text>
                 <Text style={styles.histTopic}>{d.topic.title} · {passages([d.verse])[0].label}</Text>
               </Pressable>
             )}
@@ -109,13 +110,13 @@ export default function Devotions({ bible, speaking, onRead, onStop, onGo }) {
             <View style={[styles.head, { justifyContent: 'space-between' }]}>
               <Pressable onPress={() => { onStop(); setDay(null); }} style={styles.headBtn} accessibilityRole="button"><Text style={styles.headBtnText}>‹ Back</Text></Pressable>
               <Pressable onPress={() => (speaking ? onStop() : readDaily(day))} style={styles.listen} accessibilityRole="button">
-                <Text style={styles.listenText}>{speaking ? '■  Stop' : '▶  Listen'}</Text>
+                <Text style={styles.listenText}><Icon name={speaking ? 'stop' : 'play'} size={17} color="#fff" />{speaking ? '  Stop' : '  Listen'}</Text>
               </Pressable>
             </View>
             <ScrollView contentContainerStyle={styles.body}>
               <Text style={styles.todayLabel}>{longDate(day.key).toUpperCase()}</Text>
               <Text style={styles.title}>{day.section.heading}</Text>
-              <Text style={styles.summary}>{day.topic.icon} {day.topic.title}</Text>
+              <Text style={styles.summary}><Icon name={day.topic.icon} size={16} color={c.muted} /> {day.topic.title}</Text>
               <View style={styles.section}>
                 <Text style={styles.heading}>Reading</Text>
                 {passages(day.reading).map((p) => (
@@ -151,11 +152,11 @@ export default function Devotions({ bible, speaking, onRead, onStop, onGo }) {
                 <Text style={styles.headBtnText}>‹ Back</Text>
               </Pressable>
               <Pressable onPress={() => (speaking ? onStop() : readTopic(open))} style={styles.listen} accessibilityRole="button">
-                <Text style={styles.listenText}>{speaking ? '■  Stop' : '▶  Listen'}</Text>
+                <Text style={styles.listenText}><Icon name={speaking ? 'stop' : 'play'} size={17} color="#fff" />{speaking ? '  Stop' : '  Listen'}</Text>
               </Pressable>
             </View>
             <ScrollView contentContainerStyle={styles.body}>
-              <Text style={styles.bigIcon}>{open.icon}</Text>
+              <Icon name={open.icon} style={styles.bigIcon} />
               <Text style={styles.title}>{open.title}</Text>
               <Text style={styles.summary}>{open.summary}</Text>
 
@@ -181,7 +182,7 @@ export default function Devotions({ bible, speaking, onRead, onStop, onGo }) {
               )}
 
               <View style={[styles.section, styles.prayerBox]}>
-                <Text style={styles.heading}>🙏 Prayer</Text>
+                <Text style={styles.heading}><Icon name="hands-pray" size={19} color={c.accent} /> Prayer</Text>
                 <Text style={styles.prayer}>{open.prayer}</Text>
               </View>
             </ScrollView>
@@ -211,7 +212,7 @@ const makeStyles = (c) => StyleSheet.create({
   kindText: { fontSize: 15, fontWeight: '600', color: c.muted },
   kindTextOn: { color: '#fff' },
   card: { flex: 1, backgroundColor: c.card, borderRadius: 16, padding: 14, borderWidth: 1, borderColor: c.soft, minHeight: 140 },
-  icon: { fontSize: 28, marginBottom: 6 },
+  icon: { fontSize: 28, marginBottom: 6, color: c.accent },
   cardTitle: { fontSize: 16, fontWeight: '700', color: c.text, marginBottom: 4 },
   cardSummary: { fontSize: 13, color: c.muted, lineHeight: 18 },
   sheet: { flex: 1, backgroundColor: c.bg, paddingTop: 52 },
@@ -221,7 +222,7 @@ const makeStyles = (c) => StyleSheet.create({
   listen: { minHeight: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: c.accent, justifyContent: 'center' },
   listenText: { color: '#fff', fontSize: 16, fontWeight: '700' },
   body: { paddingHorizontal: 20, paddingBottom: 48 },
-  bigIcon: { fontSize: 44, marginTop: 4 },
+  bigIcon: { fontSize: 44, marginTop: 4, color: c.accent },
   title: { fontSize: 28, fontWeight: '800', color: c.text, marginTop: 4 },
   summary: { fontSize: 16, color: c.muted, marginTop: 6, lineHeight: 22 },
   section: { marginTop: 22 },

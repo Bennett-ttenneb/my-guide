@@ -3,7 +3,7 @@ export const TOPICS = [
   {
     id: 'financial-breakthrough',
     title: 'Financial Breakthrough',
-    icon: '💰',
+    icon: 'cash',
     kind: 'prayer',
     summary: 'Trusting God as provider while walking in faithful stewardship and generosity.',
     sections: [
@@ -40,7 +40,7 @@ export const TOPICS = [
   {
     id: 'spiritual-warfare',
     title: 'Spiritual Warfare',
-    icon: '🛡️',
+    icon: 'shield-sword',
     kind: 'prayer',
     summary: 'Standing firm in the armour of God and the victory of Christ.',
     sections: [
@@ -72,7 +72,7 @@ export const TOPICS = [
   {
     id: 'healing',
     title: 'Healing',
-    icon: '🩹',
+    icon: 'bandage',
     kind: 'prayer',
     summary: 'Bringing sickness and pain to the God who heals, with faith and surrender.',
     sections: [
@@ -108,7 +108,7 @@ export const TOPICS = [
   {
     id: 'protection',
     title: 'Protection',
-    icon: '🏰',
+    icon: 'shield-check',
     kind: 'prayer',
     summary: 'Dwelling in the shelter of the Most High and resting in His watchful care.',
     sections: [
@@ -140,7 +140,7 @@ export const TOPICS = [
   {
     id: 'peace-anxiety',
     title: 'Peace & Anxiety',
-    icon: '🕊️',
+    icon: 'bird',
     kind: 'prayer',
     summary: 'Trading worry for the peace of God that guards the heart and mind.',
     sections: [
@@ -171,7 +171,7 @@ export const TOPICS = [
   {
     id: 'fear-courage',
     title: 'Fear & Courage',
-    icon: '🦁',
+    icon: 'flag-variant',
     kind: 'prayer',
     summary: 'Finding courage in the presence and promises of God.',
     sections: [
@@ -203,7 +203,7 @@ export const TOPICS = [
   {
     id: 'strength-weakness',
     title: 'Strength in Weakness',
-    icon: '💪',
+    icon: 'arm-flex',
     kind: 'devotional',
     summary: 'Discovering that God\'s power shows up most in our weakest moments.',
     sections: [
@@ -228,7 +228,7 @@ export const TOPICS = [
   {
     id: 'guidance-decisions',
     title: 'Guidance & Decisions',
-    icon: '🧭',
+    icon: 'compass-outline',
     kind: 'devotional',
     summary: 'Seeking God\'s direction and trusting Him to lead step by step.',
     sections: [
@@ -253,7 +253,7 @@ export const TOPICS = [
   {
     id: 'forgiveness',
     title: 'Forgiveness',
-    icon: '🤍',
+    icon: 'heart-outline',
     kind: 'devotional',
     summary: 'Receiving God\'s forgiveness fully and extending it freely to others.',
     sections: [
@@ -283,7 +283,7 @@ export const TOPICS = [
   {
     id: 'marriage',
     title: 'Marriage',
-    icon: '💍',
+    icon: 'ring',
     kind: 'prayer',
     summary: 'Praying for a marriage built on Christlike love, unity and faithfulness.',
     sections: [
@@ -314,7 +314,7 @@ export const TOPICS = [
   {
     id: 'family-children',
     title: 'Family & Children',
-    icon: '👨‍👩‍👧',
+    icon: 'account-group',
     kind: 'prayer',
     summary: 'Covering our homes and children with prayer and God\'s promises.',
     sections: [
@@ -345,7 +345,7 @@ export const TOPICS = [
   {
     id: 'salvation-assurance',
     title: 'Salvation & Assurance',
-    icon: '✝️',
+    icon: 'cross',
     kind: 'devotional',
     summary: 'Resting in the finished work of Christ and the security of God\'s love.',
     sections: [
@@ -370,7 +370,7 @@ export const TOPICS = [
   {
     id: 'thanksgiving-praise',
     title: 'Thanksgiving & Praise',
-    icon: '🙌',
+    icon: 'hand-heart',
     kind: 'devotional',
     summary: 'Cultivating a grateful heart that praises God in every season.',
     sections: [
@@ -395,7 +395,7 @@ export const TOPICS = [
   {
     id: 'grief-comfort',
     title: 'Grief & Comfort',
-    icon: '🕯️',
+    icon: 'candle',
     kind: 'devotional',
     summary: 'Finding God near in loss and holding on to the hope of resurrection.',
     sections: [
@@ -420,7 +420,7 @@ export const TOPICS = [
   {
     id: 'favour-open-doors',
     title: 'Favour & Open Doors',
-    icon: '🚪',
+    icon: 'door-open',
     kind: 'prayer',
     summary: 'Asking God for favour and wisdom to walk through the doors He opens.',
     sections: [
@@ -451,7 +451,7 @@ export const TOPICS = [
   {
     id: 'wisdom',
     title: 'Wisdom',
-    icon: '🦉',
+    icon: 'owl',
     kind: 'devotional',
     summary: 'Seeking the wisdom that begins with reverence for God.',
     sections: [
@@ -476,7 +476,7 @@ export const TOPICS = [
   {
     id: 'work-purpose',
     title: 'Work & Purpose',
-    icon: '🛠️',
+    icon: 'hammer-wrench',
     kind: 'devotional',
     summary: 'Seeing daily work as worship and living out the purpose God gives.',
     sections: [
@@ -501,7 +501,7 @@ export const TOPICS = [
   {
     id: 'faith',
     title: 'Faith',
-    icon: '🌱',
+    icon: 'sprout',
     kind: 'devotional',
     summary: 'Growing a living faith that trusts God beyond what we can see.',
     sections: [
@@ -526,7 +526,7 @@ export const TOPICS = [
   {
     id: 'patience-waiting',
     title: 'Patience & Waiting on God',
-    icon: '⏳',
+    icon: 'timer-sand',
     kind: 'devotional',
     summary: 'Learning to trust God\'s timing in seasons of waiting.',
     sections: [
@@ -551,7 +551,7 @@ export const TOPICS = [
   {
     id: 'deliverance-addiction',
     title: 'Deliverance from Addiction',
-    icon: '⛓️',
+    icon: 'link-variant-off',
     kind: 'prayer',
     summary: 'Seeking freedom, healing and new life in Christ from every bondage.',
     sections: [
@@ -583,7 +583,7 @@ export const TOPICS = [
   {
     id: 'overcoming-temptation',
     title: 'Overcoming Temptation',
-    icon: '⚔️',
+    icon: 'sword-cross',
     kind: 'prayer',
     summary: 'Standing firm against temptation with God\'s way of escape and His Word.',
     sections: [
@@ -614,7 +614,7 @@ export const TOPICS = [
   {
     id: 'morning-prayer',
     title: 'Morning Prayer',
-    icon: '🌅',
+    icon: 'weather-sunset-up',
     kind: 'prayer',
     summary: 'Beginning the day by offering it to God and receiving His new mercies.',
     sections: [
@@ -645,7 +645,7 @@ export const TOPICS = [
   {
     id: 'night-prayer',
     title: 'Night Prayer',
-    icon: '🌙',
+    icon: 'weather-night',
     kind: 'prayer',
     summary: 'Ending the day in peace and resting under God\'s watchful care.',
     sections: [
@@ -676,7 +676,7 @@ export const TOPICS = [
   {
     id: 'holy-spirit-prayer',
     title: 'Holy Spirit & Prayer Life',
-    icon: '🔥',
+    icon: 'fire',
     kind: 'devotional',
     summary: 'Depending on the Holy Spirit and growing in a living, daily prayer life.',
     sections: [

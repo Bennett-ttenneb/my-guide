@@ -1,5 +1,6 @@
 import { useEffect, useState, useMemo } from 'react';
 import { Alert, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { useTheme } from './theme';
 import * as Speech from 'expo-speech';
 import * as AI from './aivoice';
@@ -58,11 +59,11 @@ export default function Settings({ visible, state, streak, voices, onChange, onS
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <ScrollView style={styles.sheet} contentContainerStyle={styles.body}>
         <View style={styles.card}>
-          <Text style={styles.big}>🔥 {streak}</Text>
+          <Text style={styles.big}><Icon name="fire" size={40} color={c.accent} /> {streak}</Text>
           <Text style={styles.muted}>day streak · best {state.best}</Text>
           <Text style={[styles.muted, { marginTop: 8 }]}>
             Today’s reading: {todaysReading(state).map(chapterName).join(', ')}
-            {state.lastDay === dayKey() ? ' ✓ done' : ''}
+            {state.lastDay === dayKey() ? ' · done' : ''}
           </Text>
         </View>
 
@@ -73,7 +74,7 @@ export default function Settings({ visible, state, streak, voices, onChange, onS
 
         <Text style={styles.section}>Reading plan</Text>
         <Pressable onPress={onOpenPlan} style={styles.planBtn} accessibilityRole="button">
-          <Text style={styles.planBtnText}>📅  Open plan: days, catch-up and progress</Text>
+          <Text style={styles.planBtnText}><Icon name="calendar-month-outline" size={17} color={c.accent} />  Open plan: days, catch-up and progress</Text>
         </Pressable>
         <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${Math.round(planProgress(state) * 100)}%` }]} /></View>
         <Text style={styles.muted}>{Math.round(planProgress(state) * 100)}% done · {perDay(state.plan) === 1 ? '1 chapter' : `about ${perDay(state.plan)} chapters`} a day · finish in {state.plan.days} days</Text>
@@ -111,8 +112,8 @@ export default function Settings({ visible, state, streak, voices, onChange, onS
               return (
                 <Pressable key={id} onPress={() => tapAiVoice(id)} disabled={installed === null || (!!downloading && !busy)} style={styles.voiceRow} accessibilityRole="button"
                   accessibilityLabel={`${label}. ${have ? (state.aiVoice === id ? 'Selected' : 'Downloaded') : 'Download about 20 megabytes'}`}>
-                  <Text style={styles.value}>{state.aiVoice === id ? '✓ ' : ''}{label}</Text>
-                  <Text style={styles.muted}>{busy ? `Downloading… ${Math.round(downloading.progress * 100)}%` : have ? 'Downloaded' : installed === null ? '…' : '⬇ Download · 20 MB'}</Text>
+                  <Text style={styles.value}>{state.aiVoice === id && <><Icon name="check" size={17} color={c.accent} />{' '}</>}{label}</Text>
+                  <Text style={styles.muted}>{busy ? `Downloading… ${Math.round(downloading.progress * 100)}%` : have ? 'Downloaded' : installed === null ? '…' : 'Download · 20 MB'}</Text>
                 </Pressable>
               );
             })}
@@ -125,14 +126,14 @@ export default function Settings({ visible, state, streak, voices, onChange, onS
         )}
 
         <Pressable onPress={() => setVoicesOpen(!voicesOpen)} accessibilityRole="button">
-          <Row label="Phone voice"><Text style={styles.value}>{voiceName} {voicesOpen ? '▴' : '▾'}</Text></Row>
+          <Row label="Phone voice"><Text style={styles.value}>{voiceName} <Icon name={voicesOpen ? 'chevron-up' : 'chevron-down'} size={17} /></Text></Row>
         </Pressable>
         {voicesOpen && (
           <View>
             <Text style={[styles.muted, { marginVertical: 8 }]}>Tap one to hear it. More voices can be downloaded in your phone’s text-to-speech settings.</Text>
             {[{ identifier: null, name: 'Phone default', language: '' }, ...voices].map((v) => (
               <Pressable key={v.identifier ?? 'default'} onPress={() => pickVoice(v.identifier)} style={styles.voiceRow} accessibilityRole="button">
-                <Text style={styles.value}>{v.identifier === state.voice ? '✓ ' : ''}{v.name}</Text>
+                <Text style={styles.value}>{v.identifier === state.voice && <><Icon name="check" size={17} color={c.accent} />{' '}</>}{v.name}</Text>
                 <Text style={styles.muted}>{v.language}</Text>
               </Pressable>
             ))}

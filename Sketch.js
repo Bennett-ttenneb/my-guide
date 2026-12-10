@@ -1,13 +1,14 @@
 import { useMemo, useRef, useState } from 'react';
 import { Modal, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
+import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import Svg, { Path, Rect } from 'react-native-svg';
 
 const COLORS = ['#1c1917', '#dc2626', '#2563eb', '#16a34a', '#ea580c', '#9333ea'];
 const TOOLS = [
-  { id: 'pencil', label: '✏️', name: 'Pencil', width: 3, opacity: 1 },
-  { id: 'pen', label: '🖊️', name: 'Pen', width: 6, opacity: 1 },
-  { id: 'marker', label: '🖍️', name: 'Highlighter', width: 18, opacity: 0.35 },
-  { id: 'eraser', label: '🧽', name: 'Eraser' },
+  { id: 'pencil', icon: 'pencil', name: 'Pencil', width: 3, opacity: 1 },
+  { id: 'pen', icon: 'pen', name: 'Pen', width: 6, opacity: 1 },
+  { id: 'marker', icon: 'marker', name: 'Highlighter', width: 18, opacity: 0.35 },
+  { id: 'eraser', icon: 'eraser', name: 'Eraser' },
 ];
 
 export const pathOf = (points) => points.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
@@ -74,12 +75,12 @@ export default function Sketch({ visible, initial, onSave, onClose }) {
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <View style={styles.page}>
         <View style={styles.head}>
-          <Pressable onPress={onClose} style={styles.btn} accessibilityRole="button" accessibilityLabel="Cancel drawing"><Text style={styles.btnText}>✕</Text></Pressable>
-          <Pressable onPress={undo} style={styles.btn} accessibilityRole="button" accessibilityLabel="Undo"><Text style={[styles.btnText, !strokes.length && styles.off]}>↶</Text></Pressable>
-          <Pressable onPress={again} style={styles.btn} accessibilityRole="button" accessibilityLabel="Redo"><Text style={[styles.btnText, !redo.length && styles.off]}>↷</Text></Pressable>
+          <Pressable onPress={onClose} style={styles.btn} accessibilityRole="button" accessibilityLabel="Cancel drawing"><Icon name="close" style={styles.btnText} /></Pressable>
+          <Pressable onPress={undo} style={styles.btn} accessibilityRole="button" accessibilityLabel="Undo"><Icon name="undo" style={[styles.btnText, !strokes.length && styles.off]} /></Pressable>
+          <Pressable onPress={again} style={styles.btn} accessibilityRole="button" accessibilityLabel="Redo"><Icon name="redo" style={[styles.btnText, !redo.length && styles.off]} /></Pressable>
           <View style={{ flex: 1 }} />
           <Pressable onPress={() => onSave(strokes.length ? { strokes, w: size.w, h: size.h } : null)} style={styles.btn} accessibilityRole="button" accessibilityLabel="Save drawing">
-            <Text style={[styles.btnText, { color: '#c2410c' }]}>✓</Text>
+            <Icon name="check" style={[styles.btnText, { color: '#c2410c' }]} />
           </Pressable>
         </View>
 
@@ -95,7 +96,7 @@ export default function Sketch({ visible, initial, onSave, onClose }) {
         <View style={styles.tools}>
           {TOOLS.map((t) => (
             <Pressable key={t.id} onPress={() => setTool(t)} style={[styles.tool, tool.id === t.id && styles.toolOn]} accessibilityRole="button" accessibilityLabel={t.name}>
-              <Text style={styles.toolText}>{t.label}</Text>
+              <Icon name={t.icon} style={styles.toolText} />
             </Pressable>
           ))}
         </View>
@@ -120,7 +121,7 @@ const styles = StyleSheet.create({
   tools: { flexDirection: 'row', justifyContent: 'center', gap: 12, paddingTop: 8, borderTopWidth: 1, borderTopColor: '#e7e5e4' },
   tool: { width: 56, height: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   toolOn: { backgroundColor: '#fde68a' },
-  toolText: { fontSize: 26 },
+  toolText: { fontSize: 26, color: '#1c1917' },
   colors: { flexDirection: 'row', justifyContent: 'center', gap: 14, paddingVertical: 12, paddingBottom: 32 },
   color: { width: 34, height: 34, borderRadius: 17 },
   colorOn: { borderWidth: 3, borderColor: '#fbbf24' },

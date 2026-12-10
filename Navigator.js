@@ -1,5 +1,6 @@
 import { useEffect, useState, useMemo } from 'react';
 import { FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { useTheme } from './theme';
 import { BOOKS } from './plan';
 import { ABBR, parseKey, parseReference, refName, search } from './nav';
@@ -33,7 +34,7 @@ export default function Navigator({ visible, bible, pos, bookmarks, marks, histo
   };
   const parsed = ref.trim() && parseReference(ref);
   const saved = [
-    ...bookmarks.map((k) => ({ key: k, ...parseKey(k), icon: '🔖' })),
+    ...bookmarks.map((k) => ({ key: k, ...parseKey(k), icon: 'bookmark' })),
     ...Object.entries(marks).filter(([, m]) => m.color).map(([k, m]) => ({ key: `h${k}`, ...parseKey(k), color: m.color })),
   ];
   const title = book === null ? 'Go to' : chapter === null ? `${BOOKS[book][0]}: chapter` : `${BOOKS[book][0]} ${chapter}: verse`;
@@ -128,7 +129,7 @@ function RefList({ items, bible, onGo }) {
         <Pressable onPress={() => onGo({ book: item.book, chapter: item.chapter }, Math.max(item.verse - 1, 0))} style={styles.refItem} accessibilityRole="button">
           <View style={styles.refHead}>
             {item.color && <View style={[styles.swatch, { backgroundColor: COLORS[item.color] }]} />}
-            <Text style={styles.refTitle}>{item.icon ? `${item.icon} ` : ''}{refName(item)}</Text>
+            <Text style={styles.refTitle}>{item.icon && <><Icon name={item.icon} size={16} color={c.accent} />{' '}</>}{refName(item)}</Text>
           </View>
           {item.verse > 0 && <Text style={styles.refText} numberOfLines={2}>{item.text ?? snippet(bible, item)}</Text>}
         </Pressable>

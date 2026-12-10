@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Image, KeyboardAvoidingView, Linking, Modal, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
@@ -32,7 +33,7 @@ export function plain(n, bible) {
   const lines = n.blocks.map((b, i) => {
     if (b.type === 'check') return `${b.done ? '☑' : '☐'} ${b.text}`;
     if (b.type === 'text') return `${b.style?.list === 'bullet' ? '• ' : b.style?.list === 'number' ? `${listNumber(n.blocks, i)}. ` : ''}${b.text}`;
-    if (b.type === 'verse') return `📖 ${verseLabel(b)}${bible ? ` — ${verseText(bible, b)}` : ''}`;
+    if (b.type === 'verse') return `${verseLabel(b)}${bible ? ` — ${verseText(bible, b)}` : ''}`;
     return { audio: '[voice recording]', image: '[photo]', drawing: '[drawing]' }[b.type];
   });
   return [n.title, ...lines].filter(Boolean).join('\n');
@@ -268,7 +269,7 @@ export default function RichNote({ note, bible, inline, onSave, onDelete, onOpen
       await activateKeepAwakeAsync('transcribe'); // the screen stays on so long sermons are not cut off
       setPartial('');
       setHeard(null);
-      liveStop.current = await T.startLive({ onPartial: setPartial, onSentence: addSentence, onError: (m) => setPartial(`⚠ ${m}`) });
+      liveStop.current = await T.startLive({ onPartial: setPartial, onSentence: addSentence, onError: (m) => setPartial(m) });
       setLive({ start: Date.now() });
     } catch (e) {
       deactivateKeepAwake('transcribe').catch(() => {});
@@ -332,24 +333,24 @@ export default function RichNote({ note, bible, inline, onSave, onDelete, onOpen
     <Wrap inline={inline} onRequestClose={finish}>
       <KeyboardAvoidingView style={[styles.page, inline && { paddingTop: 4 }]} behavior="padding">
         <View style={styles.head}>
-          <Pressable onPress={finish} style={styles.hBtn} accessibilityRole="button" accessibilityLabel="Save and go back"><Text style={styles.hText}>←</Text></Pressable>
+          <Pressable onPress={finish} style={styles.hBtn} accessibilityRole="button" accessibilityLabel="Save and go back"><Icon name="arrow-left" style={styles.hText} /></Pressable>
           <View style={{ flex: 1 }} />
-          <Pressable onPress={undo} style={styles.hBtn} accessibilityRole="button" accessibilityLabel="Undo"><Text style={[styles.hText, !past.length && styles.off]}>↶</Text></Pressable>
-          <Pressable onPress={redo} style={styles.hBtn} accessibilityRole="button" accessibilityLabel="Redo"><Text style={[styles.hText, !future.length && styles.off]}>↷</Text></Pressable>
-          <Pressable onPress={share} style={styles.hBtn} accessibilityRole="button" accessibilityLabel="Share note"><Text style={styles.hText}>⇪</Text></Pressable>
-          <Pressable onPress={() => setMenu(!menu)} style={styles.hBtn} accessibilityRole="button" accessibilityLabel="More"><Text style={styles.hText}>⋮</Text></Pressable>
-          <Pressable onPress={finish} style={styles.hBtn} accessibilityRole="button" accessibilityLabel="Done"><Text style={[styles.hText, { color: c.accent }]}>✓</Text></Pressable>
+          <Pressable onPress={undo} style={styles.hBtn} accessibilityRole="button" accessibilityLabel="Undo"><Icon name="undo" style={[styles.hText, !past.length && styles.off]} /></Pressable>
+          <Pressable onPress={redo} style={styles.hBtn} accessibilityRole="button" accessibilityLabel="Redo"><Icon name="redo" style={[styles.hText, !future.length && styles.off]} /></Pressable>
+          <Pressable onPress={share} style={styles.hBtn} accessibilityRole="button" accessibilityLabel="Share note"><Icon name="share-variant-outline" style={styles.hText} /></Pressable>
+          <Pressable onPress={() => setMenu(!menu)} style={styles.hBtn} accessibilityRole="button" accessibilityLabel="More"><Icon name="dots-vertical" style={styles.hText} /></Pressable>
+          <Pressable onPress={finish} style={styles.hBtn} accessibilityRole="button" accessibilityLabel="Done"><Icon name="check" style={[styles.hText, { color: c.accent }]} /></Pressable>
         </View>
         {menu && (
           <View style={styles.menu}>
             <Pressable style={styles.menuRow} accessibilityRole="button" onPress={importAudio}>
-              <Text style={styles.menuText}>🎧  Transcribe an audio file</Text>
+              <Text style={styles.menuText}><Icon name="headphones" size={17} />  Transcribe an audio file</Text>
             </Pressable>
             <Pressable style={styles.menuRow} accessibilityRole="button" onPress={() => Alert.alert('Delete this note?', 'Its recordings, photos and drawings are deleted too.', [
               { text: 'Cancel', style: 'cancel' },
               { text: 'Delete', style: 'destructive', onPress: () => { closed.current = true; onDelete(docRef.current); } },
             ])}>
-              <Text style={[styles.menuText, { color: c.danger }]}>🗑  Delete note</Text>
+              <Text style={[styles.menuText, { color: c.danger }]}><Icon name="delete-outline" size={17} />  Delete note</Text>
             </Pressable>
           </View>
         )}
@@ -369,9 +370,9 @@ export default function RichNote({ note, bible, inline, onSave, onDelete, onOpen
             if (b.type === 'verse') return (
               <Pressable key={b.key} onPress={() => openVerse(b)} style={styles.verseLink} accessibilityRole="link" accessibilityLabel={`Open ${verseLabel(b)}`}>
                 <View style={styles.verseHead}>
-                  <Text style={styles.verseRef}>📖 {verseLabel(b)} ›</Text>
+                  <Text style={styles.verseRef}><Icon name="book-open-variant" size={15} /> {verseLabel(b)} ›</Text>
                   <Pressable onPress={() => removeBlock(i)} style={styles.verseRemove} accessibilityRole="button" accessibilityLabel={`Remove link to ${verseLabel(b)}`}>
-                    <Text style={styles.muted}>✕</Text>
+                    <Icon name="close" style={styles.muted} />
                   </Pressable>
                 </View>
                 <Text style={styles.verseText} numberOfLines={3}>{bible ? verseText(bible, b) : ''}</Text>
@@ -394,7 +395,7 @@ export default function RichNote({ note, bible, inline, onSave, onDelete, onOpen
               <View key={b.key} style={[styles.row, { marginLeft: (st.indent ?? 0) * 24 }, st.quote && styles.quote]}>
                 {b.type === 'check' && (
                   <Pressable onPress={() => patchBlock(i, { done: !b.done })} style={styles.box} accessibilityRole="checkbox" accessibilityState={{ checked: !!b.done }}>
-                    <Text style={styles.boxText}>{b.done ? '☑' : '☐'}</Text>
+                    <Icon name={b.done ? 'checkbox-marked-outline' : 'checkbox-blank-outline'} style={styles.boxText} />
                   </Pressable>
                 )}
                 {b.type === 'text' && st.list && <Text style={styles.bullet}>{st.list === 'bullet' ? '•' : `${listNumber(doc.blocks, i)}.`}</Text>}
@@ -430,21 +431,21 @@ export default function RichNote({ note, bible, inline, onSave, onDelete, onOpen
         {live && (
           <View style={styles.panel}>
             <View style={styles.panelRow}>
-              <Text style={styles.recDot}>●</Text>
+              <Icon name="record" style={styles.recDot} />
               <Text style={[styles.panelText, { flex: 1 }]}>Transcribing  {clock(Date.now() - live.start)}</Text>
-              <Pressable onPress={toggleLive} style={styles.panelBtn} accessibilityRole="button"><Text style={styles.panelBtnText}>■ Stop</Text></Pressable>
+              <Pressable onPress={toggleLive} style={styles.panelBtn} accessibilityRole="button"><Text style={styles.panelBtnText}><Icon name="stop" size={14} /> Stop</Text></Pressable>
             </View>
             {partial ? <Text style={styles.partial} numberOfLines={2}>{partial}</Text> : <Text style={styles.partialHint}>Listening… speak or let the preacher talk.</Text>}
             {heard && (
               <Pressable onPress={() => openVerse(heard)} style={styles.heard} accessibilityRole="link">
-                <Text style={styles.heardText}>📖 Heard {verseLabel(heard)}: tap to open</Text>
+                <Text style={styles.heardText}><Icon name="book-open-variant" size={15} /> Heard {verseLabel(heard)}: tap to open</Text>
               </Pressable>
             )}
           </View>
         )}
         {rec.isRecording && (
           <View style={styles.recording}>
-            <Text style={styles.recDot}>●</Text>
+            <Icon name="record" style={styles.recDot} />
             <Text style={styles.recText}>Recording  {clock(rec.durationMillis)}</Text>
           </View>
         )}
@@ -456,25 +457,25 @@ export default function RichNote({ note, bible, inline, onSave, onDelete, onOpen
             <Tool label="U" underline on={fs.underline} onPress={() => format({ underline: (v) => !v })} name="Underline" styles={styles} />
             <Tool label="S" strike on={fs.strike} onPress={() => format({ strike: (v) => !v })} name="Strikethrough" styles={styles} />
             <Tool label="H" on={fs.heading} onPress={() => format({ heading: (v) => !v })} name="Heading" styles={styles} />
-            <Tool label="•≡" on={fs.list === 'bullet'} onPress={() => format({ list: (v) => (v === 'bullet' ? undefined : 'bullet') })} name="Bulleted list" styles={styles} />
-            <Tool label="1≡" on={fs.list === 'number'} onPress={() => format({ list: (v) => (v === 'number' ? undefined : 'number') })} name="Numbered list" styles={styles} />
-            <Tool label="❝" on={fs.quote} onPress={() => format({ quote: (v) => !v })} name="Quote" styles={styles} />
-            <Tool label={{ center: '≡c', right: '≡r' }[fs.align] ?? '≡l'} onPress={() => format({ align: (v) => ({ left: 'center', center: 'right' }[v ?? 'left'] ?? 'left') })} name="Alignment" styles={styles} />
-            <Tool label="⇥" onPress={() => format({ indent: (v) => Math.min((v ?? 0) + 1, 4) })} name="Indent" styles={styles} />
-            <Tool label="⇤" onPress={() => format({ indent: (v) => Math.max((v ?? 0) - 1, 0) })} name="Outdent" styles={styles} />
-            <Tool label="✕" onPress={() => setFormatBar(false)} name="Close formatting" styles={styles} />
+            <Tool icon="format-list-bulleted" on={fs.list === 'bullet'} onPress={() => format({ list: (v) => (v === 'bullet' ? undefined : 'bullet') })} name="Bulleted list" styles={styles} />
+            <Tool icon="format-list-numbered" on={fs.list === 'number'} onPress={() => format({ list: (v) => (v === 'number' ? undefined : 'number') })} name="Numbered list" styles={styles} />
+            <Tool icon="format-quote-open" on={fs.quote} onPress={() => format({ quote: (v) => !v })} name="Quote" styles={styles} />
+            <Tool icon={`format-align-${fs.align ?? 'left'}`} onPress={() => format({ align: (v) => ({ left: 'center', center: 'right' }[v ?? 'left'] ?? 'left') })} name="Alignment" styles={styles} />
+            <Tool icon="format-indent-increase" onPress={() => format({ indent: (v) => Math.min((v ?? 0) + 1, 4) })} name="Indent" styles={styles} />
+            <Tool icon="format-indent-decrease" onPress={() => format({ indent: (v) => Math.max((v ?? 0) - 1, 0) })} name="Outdent" styles={styles} />
+            <Tool icon="close" onPress={() => setFormatBar(false)} name="Close formatting" styles={styles} />
           </ScrollView>
         ) : (
           <View style={[styles.bar, styles.barInner, { justifyContent: 'space-around' }]}>
-            <Tool label={rec.isRecording ? '■' : '🎙'} on={rec.isRecording} onPress={rec.isRecording ? stopRecording : startRecording} name={rec.isRecording ? 'Stop recording' : 'Record voice'} styles={styles} />
-            <Tool label="🖼" onPress={() => Alert.alert('Add a photo', undefined, [
+            <Tool icon={rec.isRecording ? 'stop' : 'microphone'} on={rec.isRecording} onPress={rec.isRecording ? stopRecording : startRecording} name={rec.isRecording ? 'Stop recording' : 'Record voice'} styles={styles} />
+            <Tool icon="image-outline" onPress={() => Alert.alert('Add a photo', undefined, [
               { text: 'Take photo', onPress: () => addImage(true) },
               { text: 'Choose from gallery', onPress: () => addImage(false) },
               { text: 'Cancel', style: 'cancel' },
             ])} name="Add photo" styles={styles} />
-            <Tool label={live ? '■' : '🗣'} on={!!live} onPress={toggleLive} name={live ? 'Stop transcribing' : 'Transcribe speech to text'} styles={styles} />
-            <Tool label="✍" onPress={() => setSketch({ index: null, initial: null })} name="Draw" styles={styles} />
-            <Tool label="☑" on={focused?.type === 'check'} onPress={toggleCheck} name="Checklist" styles={styles} />
+            <Tool icon={live ? 'stop' : 'account-voice'} on={!!live} onPress={toggleLive} name={live ? 'Stop transcribing' : 'Transcribe speech to text'} styles={styles} />
+            <Tool icon="draw" onPress={() => setSketch({ index: null, initial: null })} name="Draw" styles={styles} />
+            <Tool icon="checkbox-marked-outline" on={focused?.type === 'check'} onPress={toggleCheck} name="Checklist" styles={styles} />
             <Tool label="T" onPress={() => setFormatBar(true)} name="Text formatting" styles={styles} />
           </View>
         )}
@@ -492,7 +493,7 @@ export default function RichNote({ note, bible, inline, onSave, onDelete, onOpen
         <Pressable style={styles.peekBack} onPress={() => setPeek(null)}>
           {peek && (
             <Pressable style={styles.peekCard} onPress={() => {}}>
-              <Text style={styles.peekTitle}>📖 {verseLabel(peek)}</Text>
+              <Text style={styles.peekTitle}><Icon name="book-open-variant" size={19} /> {verseLabel(peek)}</Text>
               <ScrollView style={{ maxHeight: 360 }}>
                 {(bible?.[peek.book]?.[peek.chapter - 1] ?? []).map((t, v) => (t && (!peek.verse || (v + 1 >= peek.verse && v + 1 <= (peek.to || peek.verse))) ? (
                   <Text key={v} style={styles.peekVerse}><Text style={styles.peekNum}>{v + 1} </Text>{t}</Text>
@@ -517,11 +518,11 @@ function Wrap({ inline, onRequestClose, children }) {
   return inline ? <View style={{ flex: 1 }}>{children}</View> : <Modal visible animationType="slide" onRequestClose={onRequestClose}>{children}</Modal>;
 }
 
-function Tool({ label, on, onPress, name, bold, italic, underline, strike, styles }) {
+function Tool({ label, icon, on, onPress, name, bold, italic, underline, strike, styles }) {
   return (
     <Pressable onPress={onPress} style={[styles.tool, on && styles.toolOn]} accessibilityRole="button" accessibilityLabel={name} accessibilityState={{ selected: !!on }}>
-      <Text style={[styles.toolText, bold && { fontWeight: '800' }, italic && { fontStyle: 'italic' },
-        underline && { textDecorationLine: 'underline' }, strike && { textDecorationLine: 'line-through' }]}>{label}</Text>
+      {icon ? <Icon name={icon} style={styles.toolText} /> : <Text style={[styles.toolText, bold && { fontWeight: '800' }, italic && { fontStyle: 'italic' },
+        underline && { textDecorationLine: 'underline' }, strike && { textDecorationLine: 'line-through' }]}>{label}</Text>}
     </Pressable>
   );
 }
@@ -531,7 +532,7 @@ function Attachment({ children, onDelete, label, styles }) {
     <View style={styles.attachment}>
       {children}
       <Pressable onPress={onDelete} style={styles.remove} accessibilityRole="button" accessibilityLabel={`Remove ${label}`}>
-        <Text style={styles.removeText}>✕</Text>
+        <Icon name="close" style={styles.removeText} />
       </Pressable>
     </View>
   );
@@ -551,14 +552,14 @@ function AudioBlock({ block, onDelete, styles, c }) {
   return (
     <View style={styles.audio}>
       <Pressable onPress={toggle} style={styles.play} accessibilityRole="button" accessibilityLabel={status.playing ? 'Pause recording' : 'Play recording'}>
-        <Text style={styles.playText}>{status.playing ? '❚❚' : '▶'}</Text>
+        <Icon name={status.playing ? 'pause' : 'play'} style={styles.playText} />
       </Pressable>
       <Text style={styles.audioTime}>{clock(status.playing || progress ? status.currentTime * 1000 : block.duration)}</Text>
       <View style={styles.wave}>
         {bars.map((h, i) => <View key={i} style={{ width: 3, height: h, borderRadius: 2, backgroundColor: i / bars.length <= progress ? c.accent : c.muted }} />)}
       </View>
       <Pressable onPress={onDelete} style={styles.play} accessibilityRole="button" accessibilityLabel="Delete recording">
-        <Text style={styles.trash}>🗑</Text>
+        <Icon name="delete-outline" style={styles.trash} />
       </Pressable>
     </View>
   );
@@ -617,7 +618,7 @@ const makeStyles = (c) => StyleSheet.create({
   playText: { fontSize: 18, color: c.accent },
   audioTime: { fontSize: 15, color: c.text, width: 52 },
   wave: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 24 },
-  trash: { fontSize: 18 },
+  trash: { fontSize: 20, color: c.muted },
   recording: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: 8, backgroundColor: c.soft, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 8, marginBottom: 6 },
   recDot: { color: '#dc2626', fontSize: 16 },
   recText: { color: c.text, fontSize: 15, fontWeight: '600' },
