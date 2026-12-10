@@ -16,7 +16,7 @@ import { TRANSLATIONS, getBible } from './bible';
 import { refName, verseKey } from './nav';
 import { COLORS } from './colors';
 import Navigator from './Navigator';
-import Settings from './Settings';
+import Settings, { Stepper } from './Settings';
 import Notes, { NoteEditor } from './Notes';
 import RichNote, { isEmptyNote } from './RichNote';
 import { discard } from './attachments';
@@ -26,12 +26,13 @@ const KEY = 'morning-bible';
 const START = {
   chapter: 0, streak: 0, best: 0, lastDay: null, hour: 7, voice: null, translation: 'web', pos: { book: 0, chapter: 1 }, fontSize: 19,
   bookmarks: [], marks: {}, history: [], quickNotes: [], plan: DEFAULT_PLAN, theme: 'auto', aiVoice: null,
-  name: '', imported: [], splitRatio: 0.55,
+  name: '', imported: [], splitRatio: 0.55, rate: 1, sleepMinutes: 90,
 };
 const translationOf = (s) => [...TRANSLATIONS, ...(s.imported ?? [])].find((t) => t.id === s.translation);
 const greetingFor = (name, hour = new Date().getHours()) =>
   `${hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'}${name?.trim() ? `, ${name.trim()}` : ''}`;
 const SLEEP = [['15 minutes', 15], ['30 minutes', 30], ['1 hour', 60], ['2 hours', 120], ['All night (8 hours)', 480]];
+const sleepLabel = (m) => [Math.floor(m / 60) && `${Math.floor(m / 60)} h`, m % 60 && `${m % 60} min`].filter(Boolean).join(' ');
 const WORDS_PER_MINUTE = 165; // rough speaking rate of phone voices, used to size the overnight queue
 const same = (a, b) => a.book === b.book && a.chapter === b.chapter;
 
@@ -154,6 +155,7 @@ export default function App() {
   // screen turning off), use the phone's voice.
   const voiceFor = (s, { overnight = false } = {}) => ({
     phoneVoice: s.voice,
+    rate: s.rate ?? 1,
     aiVoice: !overnight && AI.supported && AI.isAiVoice(s.aiVoice) && translationOf(s)?.lang === 'en' ? s.aiVoice : null,
   });
 
@@ -167,9 +169,9 @@ export default function App() {
     if (minutes) {
       // Overnight: queue enough chapters to fill the timer, then the speech engine simply runs out.
       queue = [];
-      for (let p = s.pos, words = 0; words < minutes * WORDS_PER_MINUTE && queue.length < TOTAL_CHAPTERS; p = step(p, 1)) {
+      for (let p = s.pos, words = 0; words < minutes * WORDS_PER_MINUTE * (s.rate ?? 1) && queue.length < TOTAL_CHAPTERS; p = step(p, 1)) {
         queue.push(p);
-        words += bible[p.book][p.chapter - 1].join(' ').split(/s+/).length;
+        words += bible[p.book][p.chapter - 1].join(' ').split(/\s+/).length;
       }
     }
     const today = todaysReading(s);
@@ -180,7 +182,7 @@ export default function App() {
       const lastIndex = verses.findLastIndex(Boolean);
       if (lastIndex < 0) return; // chapter not in this translation (e.g. Old Testament of a New Testament)
       const turnPage = live(() => { setTarget(0); setState((cur) => ({ ...cur, pos })); });
-      if (start === 0) items.push({ text: chapterName(pos).replace(/ (d+)$/, ', chapter $1.'), onStart: ci > 0 ? turnPage : undefined });
+      if (start === 0) items.push({ text: chapterName(pos).replace(/ (\d+)$/, ', chapter $1.'), onStart: ci > 0 ? turnPage : undefined });
       verses.forEach((text, i) => {
         if (!text || i < start) return;
         items.push({
@@ -512,6 +514,15 @@ export default function App() {
                 <Text style={styles.menuText}>{label}</Text>
               </Pressable>
             ))}
+            <View style={[styles.menuRow, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 0 }]}>
+              <Stepper value={sleepLabel(state.sleepMinutes ?? 90)}
+                onMinus={() => update({ sleepMinutes: Math.max(15, (state.sleepMinutes ?? 90) - 15) })}
+                onPlus={() => update({ sleepMinutes: Math.min(720, (state.sleepMinutes ?? 90) + 15) })} />
+              <Pressable style={styles.sleepGo} accessibilityRole="button" accessibilityLabel={`Play for ${sleepLabel(state.sleepMinutes ?? 90)}`}
+                onPress={() => { setSheet(null); read(state, { minutes: state.sleepMinutes ?? 90 }); }}>
+                <Text style={styles.sleepGoText}>Start</Text>
+              </Pressable>
+            </View>
           </View>
         </Pressable>
       </Modal>
@@ -586,5 +597,7 @@ const makeStyles = (c) => StyleSheet.create({
   swatchClear: { backgroundColor: c.card, alignItems: 'center', justifyContent: 'center' },
   clearText: { fontSize: 16, color: c.muted },
   actionRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, borderBottomWidth: 1, borderBottomColor: c.soft },
+  sleepGo: { paddingHorizontal: 20, height: 44, borderRadius: 22, backgroundColor: c.accent, justifyContent: 'center' },
+  sleepGoText: { color: '#fff', fontSize: 16, fontWeight: '700' },
   actionIcon: { fontSize: 20, width: 28, textAlign: 'center', color: c.accent },
 });

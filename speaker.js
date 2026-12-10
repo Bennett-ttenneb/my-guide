@@ -6,11 +6,12 @@ import * as AI from './aivoice';
 // AI voice: one item at a time from JS, because each call resolves only when its audio has finished.
 let run = 0;
 
-export function speakQueue(items, { phoneVoice, aiVoice, onEnd }) {
+export function speakQueue(items, { phoneVoice, aiVoice, rate = 1, onEnd }) {
   const id = ++run;
   if (!aiVoice) {
     items.forEach(({ text, onStart, onDone }, i) => Speech.speak(text, {
       voice: phoneVoice ?? undefined,
+      rate,
       onStart,
       onDone: () => { onDone?.(); if (i === items.length - 1 && run === id) onEnd?.(); },
     }));
@@ -24,7 +25,7 @@ export function speakQueue(items, { phoneVoice, aiVoice, onEnd }) {
     const ready = [];
     const fill = (upTo) => {
       for (let j = ready.length; j < Math.min(items.length, upTo + 1); j++) {
-        ready[j] = AI.prepare(items[j].text, aiVoice, live);
+        ready[j] = AI.prepare(items[j].text, aiVoice, live, rate);
         ready[j].catch(() => {}); // a failure is handled when it is awaited
       }
     };
@@ -40,7 +41,7 @@ export function speakQueue(items, { phoneVoice, aiVoice, onEnd }) {
         if (!live()) return;
         // AI voice failed (e.g. model files removed): finish the rest with the phone voice.
         console.warn('AI voice failed, using phone voice', e);
-        speakQueue(items.slice(i), { phoneVoice, onEnd });
+        speakQueue(items.slice(i), { phoneVoice, rate, onEnd });
         return;
       }
       if (!live()) return;

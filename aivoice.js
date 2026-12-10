@@ -65,13 +65,13 @@ let queue = Promise.resolve(); // one generation at a time: the engine is not sa
 
 // Generates speech for text into a temporary WAV file and returns its path. Calls run one after another;
 // wanted() lets a stopped reading skip what it had queued.
-export function prepare(text, voice, wanted = () => true) {
+export function prepare(text, voice, wanted = () => true, speed = 1) {
   const job = queue.then(async () => {
     if (!wanted()) throw new Error('cancelled');
     const tts = await start(voice);
     const file = `${fs().CachesDirectoryPath}/verse-${clip++ % 8}.wav`; // rotating files; several are prepared ahead
     // outputPath is added by scripts/patch-sherpa.js: the WAV is written natively, no samples cross into JS
-    await native().generateTts(tts.instanceId, text, { sid: 0, speed: 1.0, outputPath: file });
+    await native().generateTts(tts.instanceId, text, { sid: 0, speed, outputPath: file });
     return file;
   });
   queue = job.catch(() => {});

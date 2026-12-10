@@ -26,16 +26,23 @@ export default function Settings({ visible, state, streak, voices, onChange, onS
     if (visible && AI.supported) AI.installedVoices().then(setInstalled).catch(() => setInstalled([]));
   }, [visible]);
 
+  function setRate(by) {
+    const rate = Math.min(2, Math.max(0.5, Math.round(((state.rate ?? 1) + by) * 10) / 10));
+    onStopReading();
+    onChange({ rate });
+    speakQueue([{ text: SAMPLE }], { phoneVoice: state.voice, aiVoice: AI.supported && AI.isAiVoice(state.aiVoice) ? state.aiVoice : null, rate });
+  }
+
   function pickVoice(identifier) {
     onStopReading();
     onChange({ voice: identifier, aiVoice: null });
-    Speech.speak(SAMPLE, { voice: identifier ?? undefined });
+    Speech.speak(SAMPLE, { voice: identifier ?? undefined, rate: state.rate ?? 1 });
   }
 
   function pickAiVoice(id) {
     onStopReading();
     onChange({ aiVoice: id });
-    speakQueue([{ text: SAMPLE }], { aiVoice: id });
+    speakQueue([{ text: SAMPLE }], { aiVoice: id, rate: state.rate ?? 1 });
   }
 
   // A downloaded voice is chosen and previewed; any other is downloaded first (one at a time).
@@ -99,6 +106,10 @@ export default function Settings({ visible, state, streak, voices, onChange, onS
         </Row>
         <Row label="Text size">
           <Stepper value={String(state.fontSize)} onMinus={() => onChange({ fontSize: Math.max(14, state.fontSize - 1) })} onPlus={() => onChange({ fontSize: Math.min(32, state.fontSize + 1) })} />
+        </Row>
+
+        <Row label="Reading speed">
+          <Stepper value={`${(state.rate ?? 1).toFixed(1)}×`} onMinus={() => setRate(-0.1)} onPlus={() => setRate(0.1)} />
         </Row>
 
         <Text style={styles.section}>Natural AI voice</Text>
@@ -183,7 +194,7 @@ function Row({ label, children }) {
   );
 }
 
-function Stepper({ value, onMinus, onPlus }) {
+export function Stepper({ value, onMinus, onPlus }) {
   const c = useTheme();
   const styles = useMemo(() => makeStyles(c), [c]);
   return (
