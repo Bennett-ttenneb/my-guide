@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { ActivityIndicator, Alert, FlatList, Linking, Modal, PanResponder, Pressable, Share, StyleSheet, Text, useColorScheme, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Image, Linking, Modal, PanResponder, Pressable, Share, StyleSheet, Text, useColorScheme, useWindowDimensions, View } from 'react-native';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { DARK, LIGHT, ThemeContext, useTheme } from './theme';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -214,7 +214,13 @@ export default function App() {
     update((s) => ({ pos, history: [pos, ...s.history.filter((h) => !same(h, pos))].slice(0, 30) }));
   }
 
-  if (!state) return null;
+  // Same colour and logo as the native launch screen, so the hand-over is seamless; the spinner shows while the Bible loads.
+  if (!state) return (
+    <View style={{ flex: 1, backgroundColor: '#C2410C', alignItems: 'center', justifyContent: 'center' }}>
+      <Image source={require('./assets/android-icon-foreground.png')} style={{ width: 240, height: 240 }} accessibilityLabel="Lamp" />
+      <ActivityIndicator size="large" color="#fff" style={{ position: 'absolute', bottom: 96 }} />
+    </View>
+  );
   const { pos, fontSize, marks, bookmarks } = state;
   const bible = getBible(state.translation);
   const verses = bible[pos.book][pos.chapter - 1];
