@@ -2,7 +2,7 @@
   "expo": {
     "name": "Lamp",
     "slug": "morning-bible",
-    "version": "2.4.2",
+    "version": "2.5.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -17,7 +17,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "package": "com.bbotnics.myguide",
-      "versionCode": 18
+      "versionCode": 19
     },
     "web": {
       "favicon": "./assets/favicon.png"

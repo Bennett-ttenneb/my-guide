@@ -41,3 +41,23 @@ assert.deepEqual(describe('tv.xml', osis), { name: 'Test Version (TV)', short: '
 assert.equal(describe('Reina_Valera.bbl.mybible').name, 'Reina Valera');
 
 console.log('import ok');
+
+// PDF text: a heading and contents page to skip, running headers, a drop-capital chapter number printed
+// away from its text, "Chapter N" headings and a "c:v" layout, scored against the WEB it was made from.
+{
+  const { parsePdfText } = await import('./bibleImport.js');
+  const fs = await import('node:fs');
+  const web = JSON.parse(fs.readFileSync(new URL('./data/web.json', import.meta.url), 'utf8'));
+  const gen = web[0].slice(0, 6);
+  const page = (s) => `HOLY BIBLE\n${s}\n\f`;
+  const dropCap = 'THE HOLY BIBLE\nContents\nGenesis 3\nExodus 40\n\f' + page('GENESIS') + gen.map((ch, c) =>
+    page(`${c + 2}\n${ch[0]}\n${ch.slice(1).map((t, v) => `${v + 2} ${t}`).join(' ')}`)).join('');
+  const headed = page('Genesis') + gen.map((ch, c) => page(`Chapter ${c + 1}\n${ch.map((t, v) => `${v + 1} ${t}`).join(' ')}\nGENESIS ${c + 1}:9`)).join('');
+  const refs = gen.map((ch, c) => page(ch.map((t, v) => `${c + 1}:${v + 1} ${t}`).join('\n'))).join('');
+  for (const [name, text] of [['drop capitals', dropCap], ['chapter headings', headed], ['c:v lines', refs]]) {
+    const books = parsePdfText(text, web);
+    gen.forEach((ch, c) => ch.forEach((t, v) => assert.equal(books[0][c][v], t, `${name}: Genesis ${c + 1}:${v + 1}`)));
+  }
+  assert.throws(() => parsePdfText('Just a scanned picture\f', web), /No verse numbers/);
+  console.log('pdf ok');
+}

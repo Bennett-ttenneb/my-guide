@@ -16,7 +16,7 @@ Lamp is a free Bible app that works without internet. It reads the Bible to you 
 
 READ AND LISTEN
 • 14 Bible versions built in, no internet needed: KJV, World English Bible, Berean Standard Bible, ASV, Young's Literal, Darby, Geneva 1599, Douay-Rheims and more, plus isiNdebele and Setswana
-• Import more versions from OSIS, USFX or Zefania files and MySword or e-Sword modules
+• Import more versions from PDF Bibles, OSIS, USFX or Zefania files and MySword or e-Sword modules
 • Reads aloud verse by verse, highlighting as it goes, with natural voices you can download
 • Play through the night with a sleep timer
 • Dark mode for reading at night

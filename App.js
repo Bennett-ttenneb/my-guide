@@ -21,6 +21,7 @@ import Notes, { NoteEditor } from './Notes';
 import RichNote, { isEmptyNote } from './RichNote';
 import { discard } from './attachments';
 import { checkForUpdate, DOWNLOAD_URL } from './update';
+import { PdfHost } from './pdfText';
 
 const KEY = 'morning-bible';
 const START = {
@@ -277,11 +278,11 @@ export default function App() {
     setSheet(null);
     setImporting(true);
     try {
-      const t = await pickAndImport();
+      const t = await pickAndImport((page, pages) => setImporting(`Reading page ${page} of ${pages}…`));
       if (!t) return;
       update((s) => ({ imported: [...s.imported, t], translation: t.id }));
       setTarget(0);
-      Alert.alert('Bible imported', `${t.name} (${t.short}) is now in your translation list.`);
+      Alert.alert('Bible imported', `${t.name} (${t.short}) is now in your translation list. ${t.verses.toLocaleString()} verses were found${t.verses < 31000 ? '. A PDF can hide where verses start, so check a few chapters' : ''}.`);
     } catch (e) {
       Alert.alert('Could not import this file', String(e?.message ?? e));
     } finally {
@@ -489,7 +490,7 @@ export default function App() {
             )} />
             <Pressable style={[styles.menuRow, { borderBottomWidth: 0 }]} onPress={importBible} accessibilityRole="button">
               <Text style={[styles.menuText, styles.menuCurrent]}><Icon name="plus" size={17} color={c.accent} /> Import a Bible file…</Text>
-              <Text style={styles.menuSub}>OSIS, USFX or Zefania XML, MySword or e-Sword</Text>
+              <Text style={styles.menuSub}>PDF, OSIS, USFX or Zefania XML, MySword or e-Sword</Text>
             </Pressable>
           </View>
         </Pressable>
@@ -502,11 +503,11 @@ export default function App() {
         onOpen={(p) => p && go(p)}
         onListen={(chapters) => { setSheet(null); go(chapters[0]); read({ ...state, pos: chapters[0] }, { chapters }); }}
         onYear={() => update((s) => ({ plan: { ...s.plan, days: 365 } }))} />
-      <Modal visible={importing} transparent animationType="fade">
+      <Modal visible={!!importing} transparent animationType="fade">
         <View style={styles.backdrop}>
           <View style={[styles.menu, { alignItems: 'center', gap: 12 }]}>
             <ActivityIndicator size="large" color={c.accent} />
-            <Text style={styles.menuText}>Importing Bible…</Text>
+            <Text style={styles.menuText}>{typeof importing === 'string' ? importing : 'Importing Bible…'}</Text>
           </View>
         </View>
       </Modal>
@@ -533,6 +534,7 @@ export default function App() {
         </Pressable>
       </Modal>
 
+      <PdfHost />
       <StatusBar style={c.dark ? 'light' : 'dark'} />
     </View>
     </ThemeContext.Provider>

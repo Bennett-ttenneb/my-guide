@@ -25,7 +25,8 @@
     "react-native": "0.88.1",
     "react-native-sherpa-onnx": "^0.4.4",
     "react-native-svg": "15.16.0",
-    "react-native-web": "^0.21.4"
+    "react-native-web": "^0.21.4",
+    "react-native-webview": "14.0.1"
   },
   "scripts": {
     "start": "expo start",
@@ -34,5 +35,8 @@
     "web": "expo start --web",
     "postinstall": "node scripts/patch-sherpa.js"
   },
-  "private": true
+  "private": true,
+  "devDependencies": {
+    "pdfjs-dist": "^3.11.174"
+  }
 }

@@ -14,7 +14,7 @@ Get the latest APK from the **[Releases page](https://github.com/Bennett-ttenneb
 - 14 translations built in, fully offline: World English Bible, King James Version, Berean Standard Bible, American Standard Version, Bible in Basic English, Young's Literal, Darby, Revised Version, Webster, World Messianic, Geneva 1599, Douay-Rheims, isiNdebele and Setswana (New Testament)
 - Book → chapter → verse navigation, typed references ("Jn 3:16"), word search, bookmarks and history
 - Swipe between chapters, adjustable text size, dark mode for night reading
-- Import more versions from OSIS, USFX or Zefania XML files and MySword or e-Sword modules
+- Import more versions from PDF Bibles, OSIS, USFX or Zefania XML files and MySword or e-Sword modules. A PDF is read on the phone with pdf.js and split into verses by following its verse numbers, so check a few chapters after importing one.
 - Split view on tablets and in landscape: scripture on one side, notes on the other, with a draggable divider
 
 **Listening**
@@ -56,7 +56,7 @@ node plan.test.mjs     # reading plans, streaks and all Bible data files
 node nav.test.mjs      # reference parsing and search
 node topics.test.mjs   # every scripture reference in the devotionals
 node spoken.test.mjs   # scripture references in speech, transcript tidying
-node bibleImport.test.mjs  # OSIS, USFX, Zefania and MySword/e-Sword parsing
+node bibleImport.test.mjs  # OSIS, USFX, Zefania, MySword/e-Sword and PDF text parsing
 node daily.test.mjs    # daily devotional rotation
 node update.test.mjs   # version comparison for the update notice
 ```

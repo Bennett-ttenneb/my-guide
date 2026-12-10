@@ -108,3 +108,173 @@ export function describe(name, text = '') {
   const short = (title.match(/\b[A-Z]{2,6}\b/) ?? [])[0] ?? title.split(/\s+/).map((w) => w[0]).join('').slice(0, 5).toUpperCase();
   return { name: title.trim(), short };
 }
+
+// PDF: plain text pulled from the pages (see pdfText.js), lines split by \n and pages by \f.
+// Nothing in a PDF marks a verse, so this walks the text expecting the next verse number (v + 1), the next
+// chapter (c + 1, or the next book after a book's last chapter) and uses standard verse counts
+// (counts[book][chapter - 1], e.g. the WEB) to settle ties. Chapter numbers set apart from the text
+// (drop capitals) are often lost, so verse numbers starting again at 2 also mean a new chapter.
+const PREFIX = { 1: '(?:1|i|first)', 2: '(?:2|ii|second)', 3: '(?:3|iii|third)' };
+const ALIAS = { Psalms: 'psalms?', 'Song of Solomon': 'song of (?:solomon|songs)|canticles', Revelation: 'revelation|apocalypse' };
+const BOOK_RE = BOOKS.map(([name]) => {
+  const m = name.match(/^(\d) (.+)$/);
+  return new RegExp(m ? `^(?:the )?.{0,40}\\b${PREFIX[m[1]]}\\b.{0,30}\\b${m[2].toLowerCase()}\\b` : `\\b(?:${ALIAS[name] ?? name.toLowerCase()})\\b`);
+});
+const normLine = (l) => l.toLowerCase().replace(/[^a-z0-9: ]+/g, ' ').replace(/\s+/g, ' ').trim();
+const isBookLine = (line, b) => !!line && b >= 0 && b < BOOKS.length && line.split(' ').length <= 12 && BOOK_RE[b].test(line);
+// Only a book's name and numbers, e.g. "GENESIS 3:5" or "Psalm 23".
+const isRunningHead = (line, k) => isBookLine(line, k) && line.replace(BOOK_RE[k], ' ').replace(/[\d: -]+/g, ' ').trim().split(' ').filter(Boolean).length <= 1;
+const isHeader = (line) => /^[a-z ]*( \d+(:\d+)?([ -]+\d+(:\d+)?)*)?$/.test(line) && line.split(' ').filter((w) => /^[a-z]/.test(w)).length <= 7;
+
+// Lines at the top or bottom of most pages are running headers and footers.
+function stripPageEdges(text) {
+  const pages = text.split('\f');
+  const key = (l) => normLine(l).replace(/\d+/g, '#');
+  const edges = (p) => { const ls = p.split('\n').filter((l) => l.trim()); return [...ls.slice(0, 2), ...ls.slice(-2)]; };
+  const seen = new Map();
+  for (const p of pages) for (const k of new Set(edges(p).map(key))) seen.set(k, (seen.get(k) ?? 0) + 1);
+  const drop = new Set([...seen].filter(([k, n]) => k && !/^(chapter|psalm)/.test(k) && pages.length >= 5 && n >= pages.length * 0.3).map(([k]) => k));
+  return pages.map((p) => p.split('\n').filter((l) => !drop.has(key(l))).join('\n')).join('\n');
+}
+
+function tokenize(text) {
+  const tokens = [];
+  // A word broken over two lines keeps its hyphen if it is spelled with one elsewhere.
+  const plain = stripPageEdges(text);
+  const seen = new Set(plain.toLowerCase().match(/[a-z]+-[a-z]+/g));
+  const joined = plain.replace(/([A-Za-z]+)-\s*\n\s*([A-Za-z]+)/g, (_, a, z) => (seen.has(`${a}-${z}`.toLowerCase()) ? `${a}-${z}` : a + z));
+  for (const raw of joined.split('\n')) {
+    const line = normLine(raw);
+    if (!line) continue;
+    const words = raw.trim().split(/\s+/).flatMap((w) => {
+      const g = w.match(/^(\d{1,3}(?::\d{1,3})?)([^\d:,.].*)$/); // "2And" → "2", "And"
+      return g ? [g[1], g[2]] : [w];
+    });
+    // Headings are in capitals or title case; a line of running text never is.
+    const titled = (raw.match(/,/g) ?? []).length <= 1 && words.every((w) => !/^[a-z]/.test(w) || /^(the|of|and|to|a|an|in|by|unto|for|called|according)\W*$/.test(w));
+    tokens.push({ line: titled ? line : '', text: line, words: words.length });
+    words.forEach((w, i) => {
+      const m = w.match(/^(\d{1,3})(?::(\d{1,3}))?$/);
+      const prev = (i ? words[i - 1] : '').toLowerCase();
+      if (m) tokens.push({ n: +m[1], v: m[2] ? +m[2] : undefined, alone: words.length === 1, keyword: /^(chapter|psalm|psalms)$/.test(prev) });
+      else tokens.push({ w });
+    });
+  }
+  return tokens;
+}
+
+export function parsePdfText(text, counts) {
+  const tokens = tokenize(text);
+  const books = empty();
+  const last = (b) => BOOKS[b][1];
+  const expected = (b, c) => counts?.[b]?.[c - 1]?.length ?? 0;
+  const numAt = (t) => t.v ?? t.n;
+  const nextNum = (i) => { for (let j = i + 1; j < tokens.length; j++) if (tokens[j].n !== undefined && !tokens[j].alone) return tokens[j]; return null; };
+  // Whether verse number n comes within the next few numbers (stray chapter numbers can sit in between).
+  const soon = (i, n) => { for (let j = i + 1, seen = 0; j < tokens.length && seen < 3; j++) if (tokens[j].n !== undefined && !tokens[j].alone) { if (numAt(tokens[j]) === n) return true; seen++; } return false; };
+  // Verse numbers 2, 3 and 4 in order, each after a few words of text.
+  const runFrom = (i) => {
+    let want = 3, words = 0;
+    for (let j = i + 1; j < tokens.length && want <= 4; j++) {
+      const t = tokens[j];
+      if (t.w !== undefined) words++;
+      else if (t.n !== undefined && !t.alone) { if (numAt(t) !== want || words < 3) return false; want++; words = 0; }
+    }
+    return want > 4;
+  };
+
+  // Start: the first verse 2 that begins such a run (skips title pages and contents lists), backed up to verse 1.
+  let j = tokens.findIndex((t, i) => t.n !== undefined && !t.alone && numAt(t) === 2 && runFrom(i));
+  if (j < 0) throw new Error('No verse numbers were found in this PDF. It may be a scanned image, which has no text to read.');
+  let start = j - 1;
+  while (start > 0 && tokens[start].n === undefined && !(tokens[start].line && BOOKS.some((_, k) => isBookLine(tokens[start].line, k)))) start--;
+  let b = 0;
+  for (let k = start; k >= 0 && k > start - 400; k--) {
+    const found = tokens[k].line ? BOOKS.findIndex((_, x) => isBookLine(tokens[k].line, x)) : -1;
+    if (found >= 0) { b = found; break; }
+  }
+  if (tokens[start].line !== undefined) start += tokens[start].words; // past the heading's own words
+  let c = tokens[start].n !== undefined && tokens[start].v !== undefined ? tokens[start].n : 1;
+  let v = 1, pendingBook = -1, buf = [], skip = 0, done = false;
+
+  const flush = () => {
+    const text = buf.filter((w) => w !== '\n').join(' ').replace(/\s+([,.;:!?])/g, '$1').trim();
+    if (c && v && text) put(books, b, c, v, text);
+    buf = [];
+  };
+  // Moves to a new chapter. Verse 1 is numbered if the next number is 1; otherwise it starts here.
+  const begin = (nb, nc, i) => {
+    flush();
+    if (nb !== b) { b = nb; pendingBook = -1; }
+    c = nc;
+    const n1 = nextNum(i);
+    v = n1 && numAt(n1) === 1 ? 0 : 1;
+  };
+  // A chapter whose number was lost: verse 1 starts after a line that ends a sentence; of those, the one
+  // that leaves verse 1 closest to its usual length.
+  const restart = (nb, nc) => {
+    const want = counts?.[nb]?.[nc - 1]?.[0]?.length ?? 0;
+    let cut = -1, best = Infinity, len = 0;
+    for (let k = buf.length - 1; k > 0; k--) {
+      if (buf[k] !== '\n') { len += buf[k].length + 1; continue; }
+      if (!/[.!?”"’)\]]$/.test(buf[k - 1])) continue;
+      const off = Math.abs(len - want);
+      if (off < best) { best = off; cut = k; }
+      if (!want) break;
+    }
+    const tail = cut > 0 ? buf.slice(cut + 1) : [];
+    buf = cut > 0 ? buf.slice(0, cut) : buf;
+    flush();
+    if (nb !== b) { b = nb; pendingBook = -1; }
+    c = nc; v = 1; buf = tail;
+  };
+
+  for (let i = start + 1; i < tokens.length && !done; i++) {
+    const t = tokens[i];
+    if (t.line !== undefined) {
+      if (skip) skip = 0;
+      buf.push('\n');
+      const book = isBookLine(t.line, b + 1) ? b + 1 : isBookLine(t.line, b + 2) ? b + 2 : -1;
+      if (book >= 0 && (isHeader(t.line) || t.words <= 12) && !/\d+:\d+/.test(t.line)) {
+        const num = t.line.match(/ (\d+)$/);
+        if (!num || +num[1] === 1) { pendingBook = book; skip = t.words; continue; }
+      }
+      if (isHeader(t.line) && BOOKS.some((_, k) => isRunningHead(t.line, k))) {
+        const num = t.line.match(/ (\d+)$/);
+        if (num && +num[1] === c + 1 && c < last(b) && isRunningHead(t.line, b)) { begin(b, c + 1, i + t.words); i += t.words; continue; }
+        skip = t.words; // running header such as "GENESIS 3:5"
+      }
+      continue;
+    }
+    if (skip > 0) { skip--; continue; }
+    if (t.w !== undefined) {
+      if (/^(chapter|psalm|psalms)$/i.test(t.w) && tokens[i + 1]?.n !== undefined) continue;
+      if (v) buf.push(t.w);
+      continue;
+    }
+    const n = t.n;
+    const atEnd = c >= last(b) || pendingBook >= 0;
+    const nb = pendingBook >= 0 ? pendingBook : b + 1;
+    const canNewBook = atEnd && nb < BOOKS.length;
+    if (t.v !== undefined) { // "3:16" style
+      if (n === c && (t.v === v + 1 || (t.v === v + 2 && counts?.[b]?.[c - 1]?.[v] === ''))) { flush(); v = t.v; }
+      else if (n === c + 1 && c < last(b) && t.v === 1) { flush(); c = n; v = 1; }
+      else if (n === 1 && canNewBook && t.v === 1) { flush(); b = nb; pendingBook = -1; c = 1; v = 1; }
+      continue; // any other reference is a cross-reference or running header
+    }
+    const ahead = nextNum(i);
+    // A verse the standard text leaves out (Luke 17:36 in the WEB) may be missing here too.
+    const asVerse = (n === v + 1 || (n === v + 2 && counts?.[b]?.[c - 1]?.[v] === '')) && !t.alone;
+    const asChapter = (n === c + 1 && c < last(b)) || (n === 1 && canNewBook);
+    const opens = ahead && ahead.v === undefined && (ahead.n === 1 || ahead.n === 2);
+    const full = expected(b, c) && v >= expected(b, c); // the chapter has all its verses
+    if (asChapter && opens && (!asVerse || t.keyword || full || ahead.n === 1)) begin(n === 1 && canNewBook ? nb : b, n === 1 && canNewBook ? 1 : n, i);
+    else if (asVerse) { flush(); v = n; }
+    else if (n === 2 && v >= 2 && !t.alone && soon(i, 3) && (c < last(b) || canNewBook)) { restart(c < last(b) ? b : nb, c < last(b) ? c + 1 : 1); flush(); v = 2; }
+    else if (n === c && !t.keyword) continue; // a chapter number printed apart from its text (drop capital)
+    else if (!t.alone && v) buf.push(String(n)); // an ordinary number in the text
+    if (b === BOOKS.length - 1 && c === last(b) && expected(b, c) && v >= expected(b, c) && buf.filter((w) => w === '\n').length > 3) done = true;
+  }
+  flush();
+  return finish(books);
+}
