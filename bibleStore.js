@@ -79,10 +79,11 @@ export async function backupImported(list) {
   const names = [];
   for (const t of list) {
     const books = JSON.parse(await RNFS.readFile(`${dir()}/${t.id}.json`, 'utf8'));
-    const base = `${t.name} (${t.short})`.replace(/[\\/:*?"<>|]+/g, ' ').trim();
+    const title = t.name.includes(`(${t.short})`) ? t.name : `${t.name} (${t.short})`;
+    const base = title.replace(/[\\/:*?"<>|]+/g, ' ').trim();
     let name = `${base}.xml`;
     for (let n = 2; names.includes(name); n++) name = `${base} ${n}.xml`;
-    await RNFS.writeFile(`${folder}/${name}`, toZefania(books, `${t.name} (${t.short})`), 'utf8');
+    await RNFS.writeFile(`${folder}/${name}`, toZefania(books, title), 'utf8');
     names.push(name);
   }
   return { folder, names };
