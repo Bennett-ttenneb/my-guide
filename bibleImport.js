@@ -83,6 +83,23 @@ export function parseZefania(xml) {
   return finish(books);
 }
 
+// The reverse of parseZefania: an imported version written out as a file Lamp (and other Bible apps) can import again.
+const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+export function toZefania(books, name) {
+  const out = [`<?xml version="1.0" encoding="utf-8"?>\n<XMLBIBLE biblename="${esc(name).replace(/"/g, '&quot;')}">\n<INFORMATION><title>${esc(name)}</title></INFORMATION>`];
+  books.forEach((chapters, b) => {
+    if (!chapters?.some((c) => c?.some(Boolean))) return;
+    out.push(`<BIBLEBOOK bnumber="${b + 1}">`);
+    chapters.forEach((verses, c) => {
+      if (!verses?.some(Boolean)) return;
+      out.push(`<CHAPTER cnumber="${c + 1}">` + verses.map((t, v) => (t ? `<VERS vnumber="${v + 1}">${esc(t)}</VERS>` : '')).join('') + '</CHAPTER>');
+    });
+    out.push('</BIBLEBOOK>');
+  });
+  out.push('</XMLBIBLE>\n');
+  return out.join('\n');
+}
+
 // Rows of { Book, Chapter, Verse, Scripture } from MySword/e-Sword (book numbers 1–66).
 export function fromRows(rows) {
   const books = empty();

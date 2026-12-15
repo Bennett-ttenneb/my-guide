@@ -1,6 +1,6 @@
 // Run: node bibleImport.test.mjs
 import assert from 'node:assert';
-import { describe, detectFormat, fromRows, parseOsis, parseUsfx, parseZefania } from './bibleImport.js';
+import { describe, detectFormat, fromRows, parseOsis, parseUsfx, parseZefania, toZefania } from './bibleImport.js';
 
 // Enough verses to pass the "is this really a Bible" check, plus John 3:16 to look up.
 const filler = (fmt) => Array.from({ length: 120 }, (_, i) => fmt(1, 1 + Math.floor(i / 30), 1 + (i % 30), `In the beginning ${i}`)).join('\n');
@@ -36,6 +36,12 @@ assert.equal(detectFormat('KJV.bbl.mybible', ''), 'mysword');
 assert.equal(detectFormat('kjv.bblx', ''), 'esword');
 assert.equal(detectFormat('readme.txt', 'hello'), null);
 
+// A backup written by toZefania imports back to the same text and name.
+const zb = parseZefania(zef);
+const backup = toZefania(zb, 'My "Test" & Co (MTC)');
+assert.equal(detectFormat('MTC.xml', backup.slice(0, 4000)), 'zefania');
+assert.deepEqual(parseZefania(backup), zb);
+assert.deepEqual(describe('MTC.xml', backup), { name: 'My "Test" & Co (MTC)', short: 'MTC' });
 assert.throws(() => parseZefania('<XMLBIBLE></XMLBIBLE>'), /No Bible text/);
 assert.deepEqual(describe('tv.xml', osis), { name: 'Test Version (TV)', short: 'TV' });
 assert.equal(describe('Reina_Valera.bbl.mybible').name, 'Reina Valera');

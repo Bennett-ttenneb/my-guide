@@ -10,7 +10,7 @@ import { speakQueue, stopSpeaking } from './speaker';
 import * as AI from './aivoice';
 import { chapterName, currentStreak, dayKey, DEFAULT_PLAN, finishToday, markThrough, planProgress, planStatus, step, todaysReading, TOTAL_CHAPTERS, daysDone } from './plan';
 import PlanView from './PlanView';
-import { loadImported, pickAndImport, removeImported } from './bibleStore';
+import { backupImported, loadImported, pickAndImport, removeImported } from './bibleStore';
 import Devotions from './Devotions';
 import { TRANSLATIONS, getBible } from './bible';
 import { refName, verseKey } from './nav';
@@ -290,6 +290,19 @@ export default function App() {
     }
   }
 
+  async function backupBibles() {
+    setSheet(null);
+    setImporting('Saving your versions…');
+    try {
+      const { names } = await backupImported(state.imported);
+      Alert.alert('Versions saved', `${names.length} file${names.length === 1 ? '' : 's'} saved in Download › Lamp Bibles. Keep them somewhere safe; on a new phone, use "Import a Bible file" to add each one back.\n\n${names.join('\n')}`);
+    } catch (e) {
+      Alert.alert('Could not save the versions', String(e?.message ?? e));
+    } finally {
+      setImporting(false);
+    }
+  }
+
   function removeBible(t) {
     Alert.alert(`Remove ${t.short}?`, `${t.name} will be deleted from this phone. You can import the file again later.`, [
       { text: 'Cancel', style: 'cancel' },
@@ -492,6 +505,12 @@ export default function App() {
               <Text style={[styles.menuText, styles.menuCurrent]}><Icon name="plus" size={17} color={c.accent} /> Import a Bible file…</Text>
               <Text style={styles.menuSub}>PDF, OSIS, USFX or Zefania XML, MySword or e-Sword</Text>
             </Pressable>
+            {state.imported.length > 0 && (
+              <Pressable style={[styles.menuRow, { borderBottomWidth: 0 }]} onPress={backupBibles} accessibilityRole="button">
+                <Text style={[styles.menuText, styles.menuCurrent]}><Icon name="content-save-outline" size={17} color={c.accent} /> Back up imported versions</Text>
+                <Text style={styles.menuSub}>Saves them as files in Download, for a new phone</Text>
+              </Pressable>
+            )}
           </View>
         </Pressable>
       </Modal>

@@ -1,6 +1,6 @@
 // Imported Bible versions: picked from the phone, converted once, saved as JSON in app storage.
 import * as DocumentPicker from 'expo-document-picker';
-import { describe, detectFormat, fromRows, parsePdfText, parseXml } from './bibleImport';
+import { describe, detectFormat, fromRows, parsePdfText, parseXml, toZefania } from './bibleImport';
 import { getBible, registerBible, unregisterBible } from './bible';
 import { readPdfText } from './pdfText';
 
@@ -68,4 +68,22 @@ export async function loadImported(id) {
 export async function removeImported(id) {
   unregisterBible(id);
   await fs().unlink(`${dir()}/${id}.json`).catch(() => {});
+}
+
+// Saves every imported version as a Zefania XML file in Download/Lamp Bibles, to keep or move to another phone.
+// Returns the folder and the file names written.
+export async function backupImported(list) {
+  const RNFS = fs();
+  const folder = `${RNFS.DownloadDirectoryPath}/Lamp Bibles`;
+  await RNFS.mkdir(folder);
+  const names = [];
+  for (const t of list) {
+    const books = JSON.parse(await RNFS.readFile(`${dir()}/${t.id}.json`, 'utf8'));
+    const base = `${t.name} (${t.short})`.replace(/[\\/:*?"<>|]+/g, ' ').trim();
+    let name = `${base}.xml`;
+    for (let n = 2; names.includes(name); n++) name = `${base} ${n}.xml`;
+    await RNFS.writeFile(`${folder}/${name}`, toZefania(books, `${t.name} (${t.short})`), 'utf8');
+    names.push(name);
+  }
+  return { folder, names };
 }
