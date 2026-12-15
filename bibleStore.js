@@ -1,6 +1,6 @@
 // Imported Bible versions: picked from the phone, converted once, saved as JSON in app storage.
 import * as DocumentPicker from 'expo-document-picker';
-import { describe, detectFormat, fromRows, parsePdfText, parseXml, toZefania } from './bibleImport';
+import { describe, detectFormat, fromRows, parsePdfText, parseSword, parseXml, toZefania } from './bibleImport';
 import { getBible, registerBible, unregisterBible } from './bible';
 import { readPdfText } from './pdfText';
 
@@ -17,14 +17,19 @@ export async function pickAndImport(onProgress) {
   const path = decodeURI(a.uri.replace(/^file:\/\//, ''));
   try {
     const head = await RNFS.read(path, 4000, 0, 'utf8').catch(() => '');
-    const format = /^%PDF/.test(head) || /\.pdf$/i.test(a.name ?? '') ? 'pdf' : detectFormat(a.name ?? '', head);
-    if (!format) throw new Error('This is not a Bible file the app can read. Supported: PDF, OSIS, USFX and Zefania XML, MySword (.bbl.mybible) and e-Sword (.bblx).');
+    const format = /^%PDF/.test(head) || /\.pdf$/i.test(a.name ?? '') ? 'pdf' : /^PK/.test(head) || /\.zip$/i.test(a.name ?? '') ? 'sword' : detectFormat(a.name ?? '', head);
+    if (!format) throw new Error('This is not a Bible file the app can read. Supported: PDF, OSIS, USFX and Zefania XML, MySword (.bbl.mybible), e-Sword (.bblx) and SWORD modules (.zip).');
     let books;
     let meta;
     if (format === 'pdf') {
       const text = await readPdfText(await RNFS.readFile(path, 'base64'), onProgress);
       books = parsePdfText(text, getBible('web'));
       meta = describe((a.name ?? 'PDF Bible').replace(/\.pdf$/i, ''));
+    } else if (format === 'sword') {
+      const bytes = Uint8Array.from(atob(await RNFS.readFile(path, 'base64')), (ch) => ch.charCodeAt(0));
+      const sw = parseSword(bytes, getBible('kjv').map((bk) => bk.map((ch) => ch.length)));
+      books = sw.books;
+      meta = { name: sw.name, short: sw.short };
     } else if (format === 'mysword' || format === 'esword') {
       const SQLite = require('expo-sqlite');
       const folder = path.slice(0, path.lastIndexOf('/'));
@@ -49,7 +54,7 @@ export async function pickAndImport(onProgress) {
     await RNFS.writeFile(`${dir()}/${id}.json`, JSON.stringify(books), 'utf8');
     registerBible(id, books);
     const english = /\bgod\b/i.test(books[42]?.[2]?.[15] ?? '');
-    return { id, short: meta.short, name: meta.name, lang: english ? 'en' : 'xx', copyright: 'Imported by you', verses: books.flat(2).filter(Boolean).length };
+    return { id, short: meta.short, name: meta.name, lang: english ? 'en' : 'xx', copyright: 'Imported by you', pdf: format === 'pdf', verses: books.flat(2).filter(Boolean).length };
   } finally {
     await RNFS.unlink(path).catch(() => {}); // the picker's temporary copy
   }

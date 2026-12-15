@@ -1,6 +1,7 @@
 // Turns Bible files made for other apps into this app's shape: books[66][chapter - 1][verse - 1] = text.
-// Supported: OSIS XML, USFX XML, Zefania XML, MySword (.bbl.mybible) and e-Sword (.bblx) modules.
+// Supported: OSIS XML, USFX XML, Zefania XML, MySword (.bbl.mybible), e-Sword (.bblx) and SWORD (.zip) modules.
 // Only the 66 Protestant-canon books are kept, matching the built-in Bibles.
+import { strFromU8, unzipSync, unzlibSync } from 'fflate';
 import { BOOKS } from './plan.js';
 
 // Book ids used by OSIS (Gen, Exod…) and USFX/USFM (GEN, EXO…), in canonical order.
@@ -98,6 +99,64 @@ export function toZefania(books, name) {
   });
   out.push('</XMLBIBLE>\n');
   return out.join('\n');
+}
+
+// SWORD module, as distributed: a .zip with mods.d/<name>.conf and modules/texts/{ztext,rawtext}/<name>/.
+// Index files hold one entry per slot in KJV order: per testament two headers, then per book a book header,
+// per chapter a chapter header, then the verses. kjvCounts[book][chapter - 1] = verses in that chapter.
+export function parseSword(zipBytes, kjvCounts) {
+  const files = unzipSync(zipBytes);
+  const confName = Object.keys(files).find((f) => /^mods\.d\/[^/]+\.conf$/i.test(f));
+  if (!confName) throw new Error('This zip is not a SWORD module (no mods.d/*.conf inside).');
+  const conf = strFromU8(files[confName]);
+  const get = (k) => (conf.match(new RegExp(`^${k}\\s*=\\s*(.*)$`, 'mi')) ?? [])[1]?.trim() ?? '';
+  const driver = get('ModDrv').toLowerCase();
+  if (driver !== 'ztext' && driver !== 'rawtext') throw new Error(`This SWORD module is not a Bible (${get('ModDrv') || 'unknown type'}).`);
+  if ((get('Versification') || 'KJV').toUpperCase() !== 'KJV') throw new Error(`This SWORD module uses ${get('Versification')} verse numbering; only KJV numbering is supported.`);
+  const zip = driver === 'ztext' && (get('CompressType') || 'ZIP').toUpperCase();
+  if (zip && zip !== 'ZIP') throw new Error(`This SWORD module is compressed with ${zip}, which the app cannot open.`);
+  const path = get('DataPath').replace(/^\.?\//, '').replace(/\/?$/, '/');
+  const utf8 = /utf-?8/i.test(get('Encoding'));
+  const text = (bytes) => (utf8 ? strFromU8(bytes) : String.fromCharCode(...bytes));
+  const u32 = (a, i) => (a[i] | (a[i + 1] << 8) | (a[i + 2] << 16) | (a[i + 3] << 24)) >>> 0;
+  const books = empty();
+  for (const [t, first, last] of [['ot', 0, 39], ['nt', 39, 66]]) {
+    let read;
+    if (zip) {
+      const [bzs, bzv, bzz] = ['bzs', 'bzv', 'bzz'].map((e) => files[`${path}${t}.${e}`]);
+      if (!bzv) continue; // testament not in this module
+      const blocks = {};
+      read = (i) => {
+        if (i * 10 + 10 > bzv.length) return '';
+        const blk = u32(bzv, i * 10), off = u32(bzv, i * 10 + 4), len = bzv[i * 10 + 8] | (bzv[i * 10 + 9] << 8);
+        if (!len) return '';
+        blocks[blk] ??= unzlibSync(bzz.subarray(u32(bzs, blk * 12), u32(bzs, blk * 12) + u32(bzs, blk * 12 + 4)));
+        return text(blocks[blk].subarray(off, off + len));
+      };
+    } else {
+      const [vss, data] = [files[`${path}${t}.vss`], files[`${path}${t}`]];
+      if (!vss) continue;
+      read = (i) => {
+        if (i * 6 + 6 > vss.length) return '';
+        const off = u32(vss, i * 6), len = vss[i * 6 + 4] | (vss[i * 6 + 5] << 8);
+        return len ? text(data.subarray(off, off + len)) : '';
+      };
+    }
+    let i = 2;
+    for (let b = first; b < last; b++) {
+      i++;
+      kjvCounts[b].forEach((n, c) => {
+        i++;
+        for (let v = 1; v <= n; v++, i++) {
+          const raw = read(i).replace(/<title\b[^>]*>[\s\S]*?<\/title>/gi, ''); // section headings
+          if (raw) put(books, b, c + 1, v, clean(raw).replace(/\s+([.,;:!?])/g, '$1')); // markup left gaps before punctuation
+        }
+      });
+    }
+  }
+  const name = get('Description') || confName.slice(7, -5);
+  const id = (conf.match(/^\[([^\]]+)\]/m) ?? [])[1] ?? '';
+  return { books: finish(books), name, short: id.slice(0, 6).toUpperCase() || describe(name).short };
 }
 
 // Rows of { Book, Chapter, Verse, Scripture } from MySword/e-Sword (book numbers 1–66).

@@ -282,7 +282,7 @@ export default function App() {
       if (!t) return;
       update((s) => ({ imported: [...s.imported, t], translation: t.id }));
       setTarget(0);
-      Alert.alert('Bible imported', `${t.name} (${t.short}) is now in your translation list. ${t.verses.toLocaleString()} verses were found${t.verses < 31000 ? '. A PDF can hide where verses start, so check a few chapters' : ''}.`);
+      Alert.alert('Bible imported', `${t.name} (${t.short}) is now in your translation list. ${t.verses.toLocaleString()} verses were found${t.pdf && t.verses < 31000 ? '. A PDF can hide where verses start, so check a few chapters' : ''}.`);
     } catch (e) {
       Alert.alert('Could not import this file', String(e?.message ?? e));
     } finally {
@@ -503,7 +503,7 @@ export default function App() {
             )} />
             <Pressable style={[styles.menuRow, { borderBottomWidth: 0 }]} onPress={importBible} accessibilityRole="button">
               <Text style={[styles.menuText, styles.menuCurrent]}><Icon name="plus" size={17} color={c.accent} /> Import a Bible file…</Text>
-              <Text style={styles.menuSub}>PDF, OSIS, USFX or Zefania XML, MySword or e-Sword</Text>
+              <Text style={styles.menuSub}>PDF, OSIS, USFX or Zefania XML, MySword, e-Sword or SWORD (.zip)</Text>
             </Pressable>
             {state.imported.length > 0 && (
               <Pressable style={[styles.menuRow, { borderBottomWidth: 0 }]} onPress={backupBibles} accessibilityRole="button">

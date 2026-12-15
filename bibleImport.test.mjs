@@ -1,6 +1,8 @@
 // Run: node bibleImport.test.mjs
 import assert from 'node:assert';
-import { describe, detectFormat, fromRows, parseOsis, parseUsfx, parseZefania, toZefania } from './bibleImport.js';
+import { readFileSync } from 'node:fs';
+import { strToU8, zipSync, zlibSync } from 'fflate';
+import { describe, detectFormat, fromRows, parseOsis, parseSword, parseUsfx, parseZefania, toZefania } from './bibleImport.js';
 
 // Enough verses to pass the "is this really a Bible" check, plus John 3:16 to look up.
 const filler = (fmt) => Array.from({ length: 120 }, (_, i) => fmt(1, 1 + Math.floor(i / 30), 1 + (i % 30), `In the beginning ${i}`)).join('\n');
@@ -42,6 +44,37 @@ const backup = toZefania(zb, 'My "Test" & Co (MTC)');
 assert.equal(detectFormat('MTC.xml', backup.slice(0, 4000)), 'zefania');
 assert.deepEqual(parseZefania(backup), zb);
 assert.deepEqual(describe('MTC.xml', backup), { name: 'My "Test" & Co (MTC)', short: 'MTC' });
+// SWORD zText: a New Testament-only module, every verse "b.c.v", in one compressed block.
+const kjvCounts = JSON.parse(readFileSync(new URL('./data/kjv.json', import.meta.url))).map((bk) => bk.map((ch) => ch.length));
+{
+  const slots = ['', ''];
+  for (let bk = 39; bk < 66; bk++) {
+    slots.push('<div type="book"/>');
+    kjvCounts[bk].forEach((n, c) => {
+      slots.push('<chapter/>');
+      for (let v = 1; v <= n; v++) slots.push(bk === 42 && c === 2 && v === 16 ? '<title>Rudo</title>For God <transChange>so</transChange> loved<note>n</note> the world.' : `${bk}.${c + 1}.${v}`);
+    });
+  }
+  const parts = slots.map((t) => strToU8(t));
+  const bzv = new Uint8Array(parts.length * 10), dv = new DataView(bzv.buffer);
+  let off = 0;
+  parts.forEach((p, i) => { dv.setUint32(i * 10 + 4, off, true); dv.setUint16(i * 10 + 8, p.length, true); off += p.length; });
+  const block = new Uint8Array(off);
+  parts.reduce((o, p) => (block.set(p, o), o + p.length), 0);
+  const bzz = zlibSync(block), bzs = new Uint8Array(12), sv = new DataView(bzs.buffer);
+  sv.setUint32(4, bzz.length, true); sv.setUint32(8, block.length, true);
+  const dir = 'modules/texts/ztext/tst/';
+  const conf = '[TestSn]\nDescription=Test Shona\nDataPath=./modules/texts/ztext/tst/\nModDrv=zText\nEncoding=UTF-8\nCompressType=ZIP\nVersification=KJV\n';
+  const zip = zipSync({ 'mods.d/tst.conf': strToU8(conf), [dir + 'nt.bzs']: bzs, [dir + 'nt.bzv']: bzv, [dir + 'nt.bzz']: bzz });
+  const sw = parseSword(zip, kjvCounts);
+  assert.equal(sw.books[42][2][15], 'For God so loved the world.');
+  assert.equal(sw.books[39][0][0], '39.1.1');
+  assert.equal(sw.books[65][21][20], '65.22.21');
+  assert.equal(sw.books[0][0][0] ?? '', '');
+  assert.deepEqual([sw.name, sw.short], ['Test Shona', 'TESTSN']);
+  assert.throws(() => parseSword(zipSync({ 'mods.d/x.conf': strToU8(conf.replace('KJV', 'NRSV')) }), kjvCounts), /NRSV/);
+  assert.throws(() => parseSword(zipSync({ 'a.txt': strToU8('x') }), kjvCounts), /not a SWORD module/);
+}
 assert.throws(() => parseZefania('<XMLBIBLE></XMLBIBLE>'), /No Bible text/);
 assert.deepEqual(describe('tv.xml', osis), { name: 'Test Version (TV)', short: 'TV' });
 assert.equal(describe('Reina_Valera.bbl.mybible').name, 'Reina Valera');
