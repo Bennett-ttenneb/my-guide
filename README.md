@@ -28,6 +28,7 @@ Get the latest APK from the **[Releases page](https://github.com/Bennett-ttenneb
 - Notes with titles, checklists, formatting, voice recordings, photos and drawings
 - Live transcriber for sermons and Bible studies (offline, runs for hours); scriptures it hears become tappable links
 - Transcribe audio files (MP3, M4A, WAV) into point-form notes
+- Share a verse as text or as a square picture card (verse, reference and Lamp logo)
 - Share notes as text or PDF, with the linked verses written out
 - A new devotional every day (reading, reflection and verse), with earlier days to look back on
 - 24 topical prayers and devotionals built from scripture (financial breakthrough, spiritual warfare, healing, protection, peace, and more)

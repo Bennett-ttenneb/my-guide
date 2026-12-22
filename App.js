@@ -10,6 +10,7 @@ import { speakQueue, stopSpeaking } from './speaker';
 import * as AI from './aivoice';
 import { chapterName, currentStreak, dayKey, DEFAULT_PLAN, finishToday, markThrough, planProgress, planStatus, step, todaysReading, TOTAL_CHAPTERS, daysDone } from './plan';
 import PlanView from './PlanView';
+import { VerseCardSheet } from './VerseCard';
 import { backupImported, loadImported, pickAndImport, removeImported } from './bibleStore';
 import Devotions from './Devotions';
 import { TRANSLATIONS, getBible } from './bible';
@@ -65,6 +66,7 @@ export default function App() {
   const [sheet, setSheet] = useState(null); // 'nav' | 'translation' | 'settings'
   const [tab, setTab] = useState('bible'); // 'bible' | 'notes'
   const [selected, setSelected] = useState(null); // verse index whose action sheet is open
+  const [verseCard, setVerseCard] = useState(null); // { text, ref, short } shown as a shareable picture
   const [editing, setEditing] = useState(null); // { title, subtitle, initial, save(text), remove() }
   const [rich, setRich] = useState(null); // note open in the notes editor, 'new', or null
   const [importing, setImporting] = useState(false);
@@ -472,11 +474,14 @@ export default function App() {
               <ActionRow icon="pencil-outline" label={marks[sel.key]?.note ? 'Edit note' : 'Add note'} onPress={() => { setSelected(null); editVerseNote(sel.key, sel.ref, sel.text); }} />
               <ActionRow icon="bookmark-outline" label={bookmarks.includes(sel.key) ? 'Remove bookmark' : 'Bookmark'} onPress={() => { toggleBookmark(sel.key); setSelected(null); }} />
               <ActionRow icon="play" label="Read aloud from here" onPress={() => { setSelected(null); read(state, sel.i); }} />
-              <ActionRow icon="share-variant-outline" label="Share verse" onPress={() => { setSelected(null); Share.share({ message: `${sel.text}\n— ${sel.ref} (${translationOf(state)?.short})` }); }} />
+              <ActionRow icon="share-variant-outline" label="Share as text" onPress={() => { setSelected(null); Share.share({ message: `${sel.text}\n— ${sel.ref} (${translationOf(state)?.short})` }); }} />
+              <ActionRow icon="image-outline" label="Share as picture" onPress={() => { setSelected(null); setVerseCard({ text: sel.text, ref: sel.ref, short: translationOf(state)?.short }); }} />
             </Pressable>
           )}
         </Pressable>
       </Modal>
+
+      <VerseCardSheet verse={verseCard} onClose={() => setVerseCard(null)} />
 
       {rich && !split && <RichNote key={rich === 'new' ? 'new' : `${rich.id}-${rich.updated}`} note={rich === 'new' ? null : rich} bible={bible} onSave={saveNote} onDelete={deleteNote} onOpenVerse={openVerse} onAutosave={autosaveNote} />}
 
