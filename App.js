@@ -19,7 +19,8 @@ import { backupImported, loadImported, pickAndImport, removeImported } from './b
 import Devotions from './Devotions';
 import Memory from './Memory';
 import { newMemory } from './memorize';
-import { TRANSLATIONS, getBible, headingOf } from './bible';
+import { TRANSLATIONS, getBible, headingOf, redOf } from './bible';
+import { godSpans, segments } from './godWords';
 import { refName, verseKey } from './nav';
 import { COLORS } from './colors';
 import Navigator from './Navigator';
@@ -256,6 +257,7 @@ export default function App() {
   const { pos, fontSize, marks, bookmarks } = state;
   const bible = getBible(state.translation);
   const verses = bible[pos.book][pos.chapter - 1];
+  const godWords = godSpans(verses);
   const sideId = state.parallel && state.parallel !== state.translation ? state.parallel : null;
   const side = sideId ? getBible(sideId)[pos.book]?.[pos.chapter - 1] : null;
   const sideShort = sideId && translationOf({ ...state, translation: sideId })?.short;
@@ -499,7 +501,10 @@ export default function App() {
                     <Text style={[styles.verse, { fontSize, lineHeight: Math.round(fontSize * 1.55) },
                       mark?.color && { backgroundColor: COLORS[mark.color], color: c.onHighlight },
                       index === speakingVerse && styles.reading]}>
-                      <Text style={styles.verseNum}>{index + 1}  </Text>{item}
+                      <Text style={styles.verseNum}>{index + 1}  </Text>
+                      {segments(item, redOf(state.translation, pos.book, pos.chapter - 1, index), godWords[index]).map((g, i) => (
+                        <Text key={i} style={[g.red && !mark?.color && { color: c.red }, g.bold && styles.godWords]}>{g.text}</Text>
+                      ))}
                       {bookmarks.includes(keyOf(index)) && <>{'  '}<Icon name="bookmark" size={fontSize - 2} color={c.accent} /></>}
                       {mark?.note && <>{'  '}<Icon name="note-text-outline" size={fontSize - 2} color={c.accent} /></>}
                     </Text>
@@ -745,6 +750,7 @@ const makeStyles = (c) => StyleSheet.create({
   sideTag: { color: c.accent, fontWeight: '700', fontSize: 12 },
   menuRowSplit: { flexDirection: 'row', alignItems: 'center' },
   sideBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  godWords: { fontWeight: '700' },
   heading: { color: c.text, fontWeight: '700', marginTop: 10, marginBottom: 8 },
   navText: { fontSize: 30, color: c.text, marginTop: -4 },
   play: { flex: 1, height: 56, borderRadius: 28, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' },

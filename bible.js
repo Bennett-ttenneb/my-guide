@@ -2,7 +2,7 @@
 // Shape: bible[book][chapter - 1][verse - 1] = text, '' where a translation has no such verse,
 // [] for a chapter it does not have (e.g. the Old Testament of a New Testament-only translation).
 // Order: English first, then other languages alphabetically by language name.
-import { HEAD } from './bibleImport.js';
+import { HEAD, RED_OFF, RED_ON } from './bibleImport.js';
 
 const PD = 'Public domain';
 export const TRANSLATIONS = [
@@ -43,21 +43,53 @@ const LOAD = {
 
 // Versions the user imported (see bibleStore.js), held in memory once loaded.
 const imported = {};
-// Section headings of imported versions, by "book.chapterIndex.verseIndex" (all 0-based). Stored text carries
-// them as "Heading\u001eVerse" (see bibleImport.js); they are split off here so copies, pictures and read-aloud never see them.
+// Built-in versions, prepared the first time they are opened.
+const builtIn = {};
+// Per version, by "book.chapterIndex.verseIndex" (all 0-based): section headings, and the [start, end) runs of
+// Jesus's words. Stored text carries them as markers (see bibleImport.js); they are taken out here, so copies,
+// pictures, search and read-aloud only ever see plain text.
 const headings = {};
-export const registerBible = (id, books) => {
+const reds = {};
+
+// Splits one verse's markers off. `inRed`: a run of red carried over from the previous verse.
+export function splitVerse(t, inRed = false) {
+  const i = t ? t.indexOf(HEAD) : -1;
+  const head = i < 0 ? undefined : t.slice(0, i);
+  const raw = i < 0 ? t ?? '' : t.slice(i + 1);
+  if (!raw.includes(RED_ON) && !raw.includes(RED_OFF) && !inRed) return { head, text: raw, red: undefined, inRed };
+  let text = '';
+  const red = [];
+  let from = inRed ? 0 : -1;
+  for (const ch of raw) {
+    if (ch === RED_ON) { if (from < 0) from = text.length; } else if (ch === RED_OFF) { if (from < 0) from = 0; red.push([from, text.length]); from = -1; } else text += ch;
+  }
+  if (from >= 0) red.push([from, text.length]); // still open at the end of the verse
+  return { head, text, red: red.filter(([a, b]) => b > a), inRed: from >= 0 };
+}
+
+function prepare(id, books) {
   const heads = {};
-  imported[id] = books.map((chapters, b) => chapters.map((verses, c) => verses.map((t, v) => {
-    const i = t ? t.indexOf(HEAD) : -1;
-    if (i < 0) return t;
-    heads[`${b}.${c}.${v}`] = t.slice(0, i);
-    return t.slice(i + 1);
-  })));
+  const red = {};
+  const out = books.map((chapters, b) => chapters.map((verses, c) => {
+    let carry = false;
+    return verses.map((t, v) => {
+      const r = splitVerse(t, carry);
+      carry = r.inRed;
+      if (r.head) heads[`${b}.${c}.${v}`] = r.head;
+      if (r.red?.length) red[`${b}.${c}.${v}`] = r.red;
+      return r.text;
+    });
+  }));
   headings[id] = heads;
-};
-export const unregisterBible = (id) => { delete imported[id]; delete headings[id]; };
+  reds[id] = red;
+  return out;
+}
+
+export const registerBible = (id, books) => { imported[id] = prepare(id, books); };
+export const unregisterBible = (id) => { delete imported[id]; delete headings[id]; delete reds[id]; };
 // The heading(s) shown above a verse, one per line, or undefined.
 export const headingOf = (id, book, chapterIndex, verseIndex) => headings[id]?.[`${book}.${chapterIndex}.${verseIndex}`];
+// Runs of Jesus's words in a verse as [start, end) character offsets, or undefined.
+export const redOf = (id, book, chapterIndex, verseIndex) => reds[id]?.[`${book}.${chapterIndex}.${verseIndex}`];
 
-export const getBible = (id) => imported[id] ?? (LOAD[id] ?? LOAD.web)();
+export const getBible = (id) => imported[id] ?? (builtIn[id] ??= prepare(id, (LOAD[id] ?? LOAD.web)()));

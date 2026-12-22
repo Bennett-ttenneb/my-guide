@@ -53,6 +53,29 @@ assert.equal(detectFormat('KJV.bbl.mybible', ''), 'mysword');
   assert.equal(headingOf('imp-test', 0, 36, 2), undefined);
   console.log('headings ok');
 }
+
+// Words of Jesus: kept as red runs, survive a Zefania backup, and are split off (with offsets) on load.
+{
+  const { registerBible, getBible, redOf, splitVerse } = await import('./bible.js');
+  const redRows = [...rows,
+    { Book: 43, Chapter: 3, Verse: 3, Scripture: 'Jesus answered, <FR>“Truly I tell you.”<Fr> Then he left.' }];
+  const rb = fromRows(redRows);
+  assert.deepEqual(parseZefania(toZefania(rb, 'R (R)')), rb);
+  registerBible('imp-red', rb);
+  const text = getBible('imp-red')[42][2][2];
+  assert.equal(text, 'Jesus answered, “Truly I tell you.” Then he left.');
+  const [[a, z]] = redOf('imp-red', 42, 2, 2);
+  assert.equal(text.slice(a, z), '“Truly I tell you.”');
+  // USFX <wj> left open at the end of a verse carries on into the next one.
+  const usfx = `<usfx><book id="GEN">${Array.from({ length: 120 }, (_, i) => `<c id="${1 + Math.floor(i / 30)}"/><v id="${1 + (i % 30)}"/>x ${i}<ve/>`).join('')}</book>
+<book id="JHN"><c id="1"/><v id="1"/>He said, <wj>“Come<v id="2"/>and see.”</wj> So they came.<ve/></book></usfx>`;
+  registerBible('imp-wj', parseUsfx(usfx));
+  const j = getBible('imp-wj')[42][0];
+  assert.equal(j[0].slice(...redOf('imp-wj', 42, 0, 0)[0]), '“Come');
+  assert.equal(j[1].slice(...redOf('imp-wj', 42, 0, 1)[0]), 'and see.”');
+  assert.equal(splitVerse('plain').red, undefined);
+  console.log('red letters ok');
+}
 assert.equal(detectFormat('kjv.bblx', ''), 'esword');
 assert.equal(detectFormat('readme.txt', 'hello'), null);
 

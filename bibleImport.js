@@ -13,13 +13,22 @@ const decode = (t) => t.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&qu
 // Section headings travel with their verse as "Heading\u001eVerse text" (two headings: "One\nTwo\u001e…").
 // bible.js splits them off, so only the reader shows them.
 export const HEAD = '\u001e';
+// Words of Jesus are wrapped in RED_ON … RED_OFF; bible.js turns them into spans the reader shows in red.
+export const RED_ON = '\u0002';
+export const RED_OFF = '\u0003';
 const withHeads = (heads, body) => (heads.length ? `${heads.join('\n')}${HEAD}${body}` : body);
 // Removes notes and cross-references entirely, then any remaining markup.
 const strip = (t) => decode(t
   .replace(/<(note|f|x|rdg|fig)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
   .replace(/<RF\b[^>]*>[\s\S]*?<Rf>/gi, '') // MySword footnotes
+  // Words of Jesus: USFX/OSIS <wj>, MySword <FR>…<Fr>, OSIS <q who="Jesus">, Zefania red <STYLE>.
+  .replace(/<q\b[^>]*\bwho="Jesus"[^>]*>([\s\S]*?)<\/q>/gi, `${RED_ON}$1${RED_OFF}`)
+  .replace(/<STYLE\b[^>]*color:\s*(?:#ff0000|red)\b[^>]*>([\s\S]*?)<\/STYLE>/gi, `${RED_ON}$1${RED_OFF}`)
+  .replace(/<wj\b[^>]*>|<FR>/g, RED_ON)
+  .replace(/<\/wj>|<Fr>/g, RED_OFF)
   .replace(/<[^>]+>/g, ' ')
   .replace(/\\[a-z]+\d* ?|[{}]/gi, '') // e-Sword RTF codes
+  .replace(/\u0002 /g, ' \u0002').replace(/ \u0003/g, '\u0003 ') // keep spaces outside the red, so trimming works
   .replace(/\s+/g, ' ')).trim();
 const clean = (t) => {
   const heads = [];
@@ -111,7 +120,8 @@ export function toZefania(books, name) {
         if (!t) return '';
         const i = t.indexOf(HEAD);
         const caps = i < 0 ? '' : t.slice(0, i).split('\n').map((h) => `<CAPTION vref="${v + 1}">${esc(h)}</CAPTION>`).join('');
-        return `${caps}<VERS vnumber="${v + 1}">${esc(i < 0 ? t : t.slice(i + 1))}</VERS>`;
+        const body = esc(i < 0 ? t : t.slice(i + 1)).replaceAll(RED_ON, '<STYLE css="color:#ff0000">').replaceAll(RED_OFF, '</STYLE>');
+        return `${caps}<VERS vnumber="${v + 1}">${body}</VERS>`;
       }).join('') + '</CHAPTER>');
     });
     out.push('</BIBLEBOOK>');

@@ -32,6 +32,7 @@ Get the latest APK from the **[Releases page](https://github.com/Bennett-ttenneb
 - Compare a verse in every translation on the phone, and see its cross-references (OpenBible.info, CC BY)
 - Read two translations side by side: a second translation under each verse (book icon in the translation list)
 - Section headings from imported Bibles (e.g. NIV) show above the verse, kept out of copies, pictures and read-aloud
+- Words of Jesus in red (KJV, WEB, WMB, Ndebele, and imported Bibles that mark them, e.g. NIV, ESV, NKJV); words God speaks in bold, found by rule from "God said", "the LORD says" and the like (`godWords.js`), so it is a best guess
 - Back up everything (notes, highlights, bookmarks, plan, streak, settings, imported Bibles, note photos) to one file and restore it on a new phone
 - Verse of the day home-screen widget
 - Memory verses: learn verses by heart with practice that fades the words out (gaps, then first letters, then from memory), brought back on a schedule
