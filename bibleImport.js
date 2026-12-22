@@ -24,6 +24,7 @@ const strip = (t) => decode(t
 const clean = (t) => {
   const heads = [];
   // MySword headings: <TS>Joseph’s Dreams<Ts> (closed by <Ts>, same letters, other case).
+  // shortcut: mid-verse headings are shown above the whole verse; split the verse if readers notice.
   const body = strip(t.replace(/<TS>([\s\S]*?)<Ts>/g, (_, h) => { const x = strip(h); if (x) heads.push(x); return ' '; }));
   return withHeads(heads, body);
 };

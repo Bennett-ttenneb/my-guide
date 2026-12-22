@@ -2,6 +2,8 @@
 // Shape: bible[book][chapter - 1][verse - 1] = text, '' where a translation has no such verse,
 // [] for a chapter it does not have (e.g. the Old Testament of a New Testament-only translation).
 // Order: English first, then other languages alphabetically by language name.
+import { HEAD } from './bibleImport.js';
+
 const PD = 'Public domain';
 export const TRANSLATIONS = [
   { id: 'web', short: 'WEB', name: 'World English Bible', lang: 'en', copyright: PD },
@@ -47,7 +49,7 @@ const headings = {};
 export const registerBible = (id, books) => {
   const heads = {};
   imported[id] = books.map((chapters, b) => chapters.map((verses, c) => verses.map((t, v) => {
-    const i = t ? t.indexOf('\u001e') : -1;
+    const i = t ? t.indexOf(HEAD) : -1;
     if (i < 0) return t;
     heads[`${b}.${c}.${v}`] = t.slice(0, i);
     return t.slice(i + 1);

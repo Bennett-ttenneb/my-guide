@@ -32,7 +32,7 @@ import { PdfHost } from './pdfText';
 
 const KEY = 'morning-bible';
 const START = {
-  chapter: 0, streak: 0, best: 0, lastDay: null, hour: 7, voice: null, translation: 'web', pos: { book: 0, chapter: 1 }, fontSize: 19,
+  chapter: 0, streak: 0, best: 0, lastDay: null, hour: 7, voice: null, translation: 'web', parallel: null, pos: { book: 0, chapter: 1 }, fontSize: 19,
   bookmarks: [], marks: {}, history: [], quickNotes: [], plan: DEFAULT_PLAN, theme: 'auto', aiVoice: null,
   name: '', imported: [], splitRatio: 0.55, rate: 1, sleepMinutes: 90, memory: [], prayers: [],
 };
@@ -120,6 +120,7 @@ export default function App() {
         loaded = persist({ ...loaded, plan: { ...loaded.plan, start: dayKey(start) } });
       }
       if (loaded.translation.startsWith('imp-') && !(await loadImported(loaded.translation))) loaded = { ...loaded, translation: 'web' };
+      if (loaded.parallel?.startsWith('imp-') && !(await loadImported(loaded.parallel))) loaded = { ...loaded, parallel: null };
       if (loaded.lastDay === dayKey()) return setState(loaded);
       // Opening the app before today's reading is done goes straight to it; reading aloud starts only from the reminder.
       setState(persist({ ...loaded, pos: todaysReading(loaded)[0] }));
@@ -255,6 +256,9 @@ export default function App() {
   const { pos, fontSize, marks, bookmarks } = state;
   const bible = getBible(state.translation);
   const verses = bible[pos.book][pos.chapter - 1];
+  const sideId = state.parallel && state.parallel !== state.translation ? state.parallel : null;
+  const side = sideId ? getBible(sideId)[pos.book]?.[pos.chapter - 1] : null;
+  const sideShort = sideId && translationOf({ ...state, translation: sideId })?.short;
   const doneToday = state.lastDay === dayKey();
   const today = todaysReading(state);
   const todayLabel = today.length > 1 ? `${chapterName(today[0])} – ${chapterName(today[today.length - 1])}` : chapterName(today[0]);
@@ -357,6 +361,7 @@ export default function App() {
           stop();
           let next = { ...START, ...res.state };
           if (next.translation.startsWith('imp-') && !(await loadImported(next.translation))) next = { ...next, translation: 'web' };
+          if (next.parallel?.startsWith('imp-') && !(await loadImported(next.parallel))) next = { ...next, parallel: null };
           setState(persist(next));
           Alert.alert('Restored', `Everything from your backup${res.made ? ` of ${new Date(res.made).toLocaleDateString()}` : ''} is back.`);
         } catch (e) {
@@ -375,12 +380,20 @@ export default function App() {
     update({ translation: id });
   }
 
+  // A second translation shown under each verse; tapping the one already shown turns it off.
+  async function alongside(id) {
+    setSheet(null);
+    const next = state.parallel === id ? null : id;
+    if (next?.startsWith('imp-') && !(await loadImported(next))) return Alert.alert('This version is missing', 'Its file is gone from the phone. Import it again.');
+    update({ parallel: next });
+  }
+
   function removeBible(t) {
     Alert.alert(`Remove ${t.short}?`, `${t.name} will be deleted from this phone. You can import the file again later.`, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Remove', style: 'destructive', onPress: async () => {
         await removeImported(t.id);
-        update((s) => ({ imported: s.imported.filter((x) => x.id !== t.id), translation: s.translation === t.id ? 'web' : s.translation }));
+        update((s) => ({ imported: s.imported.filter((x) => x.id !== t.id), translation: s.translation === t.id ? 'web' : s.translation, parallel: s.parallel === t.id ? null : s.parallel }));
       } },
     ]);
   }
@@ -398,7 +411,7 @@ export default function App() {
   const shown = ratio ?? ratioRef.current;
 
   const notesList = (
-    <Notes quickNotes={state.quickNotes} marks={marks} bible={bible} onGo={go}
+    <Notes quickNotes={state.quickNotes} marks={marks} bible={bible} prayers={state.prayers} onGo={go}
           onNew={() => setRich('new')}
           onEditQuick={(n) => setRich(state.quickNotes.find((q) => q.id === n.id) ?? 'new')}
           onEditVerse={(key) => { const [b, ch, v] = key.split('.').map(Number); editVerseNote(key, refName({ book: b, chapter: ch, verse: v }), bible[b]?.[ch - 1]?.[v - 1]); }} />
@@ -433,7 +446,7 @@ export default function App() {
           <View style={styles.toolbar}>
             {short && prevBtn}
             <Pressable style={[styles.pill, { flex: 1 }]} onPress={() => setSheet('nav')} accessibilityRole="button" accessibilityLabel={`${chapterName(pos)}. Navigate`}>
-              <Text style={styles.pillText}>{chapterName(pos)}  <Icon name="chevron-down" size={17} color={c.bg} /></Text>
+              <Text style={styles.pillText} numberOfLines={1}>{chapterName(pos)}  <Icon name="chevron-down" size={17} color={c.bg} /></Text>
             </Pressable>
             <Pressable style={styles.pill} onPress={() => setSheet('translation')} accessibilityRole="button" accessibilityLabel="Choose translation">
               <Text style={styles.pillText}>{translationOf(state)?.short ?? 'WEB'}  <Icon name="chevron-down" size={17} color={c.bg} /></Text>
@@ -464,7 +477,7 @@ export default function App() {
             <FlatList
               ref={list}
               data={verses}
-              extraData={[speakingVerse, fontSize, marks, bookmarks]}
+              extraData={[speakingVerse, fontSize, marks, bookmarks, sideId]}
               keyExtractor={(_, i) => String(i)}
               contentContainerStyle={styles.reader}
               onScrollToIndexFailed={({ index, averageItemLength }) => {
@@ -490,6 +503,11 @@ export default function App() {
                       {bookmarks.includes(keyOf(index)) && <>{'  '}<Icon name="bookmark" size={fontSize - 2} color={c.accent} /></>}
                       {mark?.note && <>{'  '}<Icon name="note-text-outline" size={fontSize - 2} color={c.accent} /></>}
                     </Text>
+                    {!!side?.[index] && (
+                      <Text style={[styles.side, { fontSize: Math.round(fontSize * 0.9), lineHeight: Math.round(fontSize * 1.4) }]}>
+                        <Text style={styles.sideTag}>{sideShort}  </Text>{side[index]}
+                      </Text>
+                    )}
                   </Pressable>
                 );
               }}
@@ -596,14 +614,23 @@ export default function App() {
         <Pressable style={styles.backdrop} onPress={() => setSheet(null)}>
           <View style={styles.menu}>
             <Text style={styles.menuTitle}>Translation</Text>
+            <Text style={styles.menuSub}>Tap the book icon to read a second translation under each verse.</Text>
             <FlatList data={[...TRANSLATIONS, ...state.imported]} keyExtractor={(t) => t.id} style={{ maxHeight: 440 }} renderItem={({ item: t }) => (
-              <Pressable style={styles.menuRow} accessibilityRole="button" onLongPress={t.id.startsWith('imp-') ? () => removeBible(t) : undefined}
-                onPress={() => switchTo(t.id)}>
-                <Text style={[styles.menuText, t.id === state.translation && styles.menuCurrent]}>
-                  {t.id === state.translation && <><Icon name="check" size={17} color={c.accent} />{' '}</>}{t.short} · {t.name}
-                </Text>
-                {t.copyright !== 'Public domain' && <Text style={styles.menuSub}>{t.copyright}{t.id.startsWith('imp-') ? ' · long-press to remove' : ''}</Text>}
-              </Pressable>
+              <View style={[styles.menuRow, styles.menuRowSplit]}>
+                <Pressable style={{ flex: 1 }} accessibilityRole="button" onLongPress={t.id.startsWith('imp-') ? () => removeBible(t) : undefined}
+                  onPress={() => switchTo(t.id)}>
+                  <Text style={[styles.menuText, t.id === state.translation && styles.menuCurrent]}>
+                    {t.id === state.translation && <><Icon name="check" size={17} color={c.accent} />{' '}</>}{t.short} · {t.name}
+                  </Text>
+                  {t.copyright !== 'Public domain' && <Text style={styles.menuSub}>{t.copyright}{t.id.startsWith('imp-') ? ' · long-press to remove' : ''}</Text>}
+                </Pressable>
+                {t.id !== state.translation && (
+                  <Pressable onPress={() => alongside(t.id)} style={styles.sideBtn} accessibilityRole="button"
+                    accessibilityLabel={state.parallel === t.id ? `Stop showing ${t.short} side by side` : `Show ${t.short} side by side`}>
+                    <Icon name={state.parallel === t.id ? 'book-open-variant' : 'book-open-outline'} size={22} color={state.parallel === t.id ? c.accent : c.muted} />
+                  </Pressable>
+                )}
+              </View>
             )} />
             <Pressable style={[styles.menuRow, { borderBottomWidth: 0 }]} onPress={importBible} accessibilityRole="button">
               <Text style={[styles.menuText, styles.menuCurrent]}><Icon name="plus" size={17} color={c.accent} /> Import a Bible file…</Text>
@@ -714,6 +741,10 @@ const makeStyles = (c) => StyleSheet.create({
   navBtn: { width: 56, height: 56, borderRadius: 28, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' },
   navBtnShort: { width: 44, height: 44, borderRadius: 22 },
   playShort: { flex: 0, width: 44, height: 44, borderRadius: 22 },
+  side: { color: c.muted, marginTop: -4, marginBottom: 12, paddingLeft: 10, borderLeftWidth: 2, borderLeftColor: c.soft },
+  sideTag: { color: c.accent, fontWeight: '700', fontSize: 12 },
+  menuRowSplit: { flexDirection: 'row', alignItems: 'center' },
+  sideBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   heading: { color: c.text, fontWeight: '700', marginTop: 10, marginBottom: 8 },
   navText: { fontSize: 30, color: c.text, marginTop: -4 },
   play: { flex: 1, height: 56, borderRadius: 28, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' },

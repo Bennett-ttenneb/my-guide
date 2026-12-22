@@ -7,13 +7,19 @@ import { normalizeNote, noteText } from './RichNote';
 
 const when = (ms) => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 
+// Every typed word appears somewhere in the text, in any order, ignoring case.
+const matches = (text, words) => { const t = text.toLowerCase(); return words.every((w) => t.includes(w)); };
+
 const ICONS = { check: 'checkbox-marked-outline', audio: 'microphone', image: 'image-outline', drawing: 'draw' };
 
 // Notes (title, text, checklists, recordings, photos, drawings) plus every note written on a verse, newest first.
-export default function Notes({ quickNotes, marks, bible, onNew, onEditQuick, onEditVerse, onGo }) {
+export default function Notes({ quickNotes, marks, bible, prayers = [], onNew, onEditQuick, onEditVerse, onGo }) {
   const c = useTheme();
   const styles = useMemo(() => makeStyles(c), [c]);
-  const items = [
+  const [query, setQuery] = useState('');
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const verseOf = (r) => bible[r.book]?.[r.chapter - 1]?.[r.verse - 1] ?? '';
+  const all = [
     ...quickNotes.map((n) => {
       const note = normalizeNote(n);
       const kinds = [...new Set(note.blocks.map((b) => ICONS[b.type]).filter(Boolean))];
@@ -21,20 +27,30 @@ export default function Notes({ quickNotes, marks, bible, onNew, onEditQuick, on
     }),
     ...Object.entries(marks).filter(([, m]) => m.note).map(([key, m]) => ({ id: key, text: m.note, date: m.date ?? 0, kind: 'verse', ref: parseKey(key) })),
   ].sort((a, b) => b.date - a.date);
+  // Searching also looks through the prayer journal.
+  const items = !words.length ? all : [
+    ...all.filter((n) => matches([n.title, n.text, n.ref && refName(n.ref), n.ref && verseOf(n.ref)].filter(Boolean).join(' '), words)),
+    ...prayers.filter((p) => matches(`${p.text} ${p.answer ?? ''}`, words))
+      .map((p) => ({ id: p.id, kind: 'prayer', text: p.text, answer: p.answer, answered: p.answered, date: p.added })),
+  ];
 
   return (
     <View style={{ flex: 1 }}>
       <Pressable onPress={onNew} style={styles.newBtn} accessibilityRole="button">
         <Text style={styles.addText}><Icon name="plus" size={17} />  New note</Text>
       </Pressable>
+      <TextInput placeholderTextColor={c.muted} value={query} onChangeText={setQuery} placeholder="Search notes and prayers"
+        style={[styles.input, styles.search]} returnKeyType="search" accessibilityLabel="Search your notes and prayers" />
       <FlatList
         data={items}
+        keyboardShouldPersistTaps="handled"
         keyExtractor={(n) => `${n.kind}${n.id}`}
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}
-        ListEmptyComponent={<Text style={styles.empty}>No notes yet. Tap New note, or tap a verse while reading to write a note on it.</Text>}
+        ListEmptyComponent={<Text style={styles.empty}>{words.length ? `Nothing found for “${query.trim()}”.` : 'No notes yet. Tap New note, or tap a verse while reading to write a note on it.'}</Text>}
         renderItem={({ item }) => (
-          <Pressable style={styles.card} accessibilityRole="button"
+          <Pressable style={styles.card} accessibilityRole="button" disabled={item.kind === 'prayer'}
             onPress={() => (item.kind === 'quick' ? onEditQuick(item) : onEditVerse(item.id))}>
+            {item.kind === 'prayer' && <Text style={styles.ref}><Icon name="hands-pray" size={15} /> {item.answered ? 'Answered prayer' : 'Prayer'}</Text>}
             {item.kind === 'verse' && (
               <Pressable onPress={() => onGo({ book: item.ref.book, chapter: item.ref.chapter }, item.ref.verse - 1)} accessibilityRole="link">
                 <Text style={styles.ref}>{refName(item.ref)} ›</Text>
@@ -43,6 +59,7 @@ export default function Notes({ quickNotes, marks, bible, onNew, onEditQuick, on
             )}
             {item.title ? <Text style={styles.cardTitle} numberOfLines={1}>{item.title}</Text> : null}
             {item.text ? <Text style={styles.text} numberOfLines={4}>{item.text}</Text> : null}
+            {item.answer ? <Text style={styles.verse} numberOfLines={2}>{item.answer}</Text> : null}
             <View style={styles.footer}>
               {item.date > 0 && <Text style={styles.date}>{when(item.date)}</Text>}
               {item.kinds?.map((k) => <Icon key={k} name={k} style={styles.date} />)}
@@ -81,6 +98,7 @@ export function NoteEditor({ title, subtitle, initial, visible, onSave, onDelete
 
 const makeStyles = (c) => StyleSheet.create({
   newBtn: { marginHorizontal: 16, marginTop: 4, marginBottom: 12, minHeight: 48, borderRadius: 12, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' },
+  search: { flex: 0, marginHorizontal: 16, marginBottom: 12, minHeight: 44, paddingVertical: 8 },
   cardTitle: { fontSize: 17, fontWeight: '700', color: c.text, marginBottom: 4 },
   footer: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   compose: { flexDirection: 'row', gap: 8, padding: 16, paddingTop: 8 },

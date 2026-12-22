@@ -16,6 +16,7 @@ Get the latest APK from the **[Releases page](https://github.com/Bennett-ttenneb
 - Swipe between chapters, adjustable text size, dark mode for night reading
 - Import more versions from PDF Bibles, OSIS, USFX or Zefania XML files and MySword, e-Sword or SWORD (.zip) modules. A PDF is read on the phone with pdf.js and split into verses by following its verse numbers, so check a few chapters after importing one.
 - Split view on tablets and in landscape: scripture on one side, notes on the other, with a draggable divider
+- Phones turned sideways get a compact reader: the buttons fold into one bar so the verses get the room
 
 **Listening**
 - Reads the Bible aloud, highlighting each verse as it goes
@@ -29,10 +30,13 @@ Get the latest APK from the **[Releases page](https://github.com/Bennett-ttenneb
 - Live transcriber for sermons and Bible studies (offline, runs for hours); scriptures it hears become tappable links
 - Transcribe audio files (MP3, M4A, WAV) into point-form notes
 - Compare a verse in every translation on the phone, and see its cross-references (OpenBible.info, CC BY)
+- Read two translations side by side: a second translation under each verse (book icon in the translation list)
+- Section headings from imported Bibles (e.g. NIV) show above the verse, kept out of copies, pictures and read-aloud
 - Back up everything (notes, highlights, bookmarks, plan, streak, settings, imported Bibles, note photos) to one file and restore it on a new phone
 - Verse of the day home-screen widget
 - Memory verses: learn verses by heart with practice that fades the words out (gaps, then first letters, then from memory), brought back on a schedule
 - Prayer journal: keep a list of what you're praying for, mark prayers answered with a note, and pray through the list aloud
+- Search your notes and prayers from the Notes tab
 - Share a verse as text or as a square picture card (verse, reference and Lamp logo on orange, one of 12 built-in nature photos, or one of your own photos)
 - Share notes as text or PDF, with the linked verses written out
 - A new devotional every day (reading, reflection and verse), with earlier days to look back on
