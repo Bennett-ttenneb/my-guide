@@ -49,7 +49,7 @@ export function VerseCardSheet({ verse, onClose }) {
         {verse && (
           <Pressable onPress={() => {}} style={s.wrap}>
             <View ref={card} collapsable={false} style={s.card}>
-              {photo && <><Image source={photo} style={StyleSheet.absoluteFill} resizeMode="cover" /><View style={s.shade} /></>}
+              {photo && <><Image source={photo} style={StyleSheet.absoluteFill} resizeMode="cover" /><View style={s.haze} /><View style={s.shade} /></>}
               <Text style={s.quote}>“</Text>
               <Text style={[s.text, { fontSize: size, lineHeight: size * 1.4 }]} adjustsFontSizeToFit numberOfLines={14}>{verse.text}</Text>
               <Text style={s.ref}>{verse.ref}{verse.short ? `  ·  ${verse.short}` : ''}</Text>
@@ -93,6 +93,7 @@ const s = StyleSheet.create({
   wrap: { alignItems: 'stretch' },
   card: { aspectRatio: 1, backgroundColor: '#C2410C', borderRadius: 4, padding: 28, justifyContent: 'center', overflow: 'hidden' },
   shade: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.45)' }, // keeps white text readable on bright photos
+  haze: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(150,150,150,0.25)' }, // grey film flattens busy photos
   quote: { position: 'absolute', top: 6, left: 20, fontSize: 90, color: 'rgba(255,255,255,0.25)', fontFamily: 'serif' },
   text: { color: '#fff', fontFamily: 'serif', textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 6 },
   ref: { color: '#ffedd5', fontSize: 15, fontWeight: '700', textAlign: 'center', marginTop: 16, letterSpacing: 0.5 },

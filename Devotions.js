@@ -68,7 +68,7 @@ export default function Devotions({ bible, speaking, onRead, onStop, onGo, praye
 
   return (
     <View style={{ flex: 1 }}>
-      <FlatList
+      <FlatList keyboardShouldPersistTaps="handled"
         ListHeaderComponent={header}
         data={TOPICS.filter((t) => t.kind === kind)}
         ListFooterComponent={kind === 'journal' && <PrayerJournal prayers={prayers} onChange={onPrayers} onRead={onRead} speaking={speaking} onStop={onStop} />}
