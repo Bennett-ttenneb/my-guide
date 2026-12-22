@@ -31,11 +31,13 @@ Get the latest APK from the **[Releases page](https://github.com/Bennett-ttenneb
 - Compare a verse in every translation on the phone, and see its cross-references (OpenBible.info, CC BY)
 - Back up everything (notes, highlights, bookmarks, plan, streak, settings, imported Bibles, note photos) to one file and restore it on a new phone
 - Verse of the day home-screen widget
+- Memory verses: learn verses by heart with practice that fades the words out (gaps, then first letters, then from memory), brought back on a schedule
+- Prayer journal: keep a list of what you're praying for, mark prayers answered with a note, and pray through the list aloud
 - Share a verse as text or as a square picture card (verse, reference and Lamp logo on orange or one of your own photos)
 - Share notes as text or PDF, with the linked verses written out
 - A new devotional every day (reading, reflection and verse), with earlier days to look back on
 - 24 topical prayers and devotionals built from scripture (financial breakthrough, spiritual warfare, healing, protection, peace, and more)
-- Bible in a year (or 30 days to 2 years, or your own length): day-by-day plan, catch-up for missed days, daily reminder and streak
+- Reading plans: the whole Bible in canonical order, New Testament first, Old and New Testament together or in the order it happened; or just the New Testament, the four Gospels, or Psalms and Proverbs. Any length: day-by-day plan, catch-up for missed days, daily reminder and streak
 - A personal greeting by name and time of day
 - A notice on the home screen when a newer version is available
 
@@ -57,6 +59,7 @@ Checks:
 
 ```bash
 node plan.test.mjs     # reading plans, streaks and all Bible data files
+node memorize.test.mjs # memory verse practice and schedule
 node nav.test.mjs      # reference parsing and search
 node topics.test.mjs   # every scripture reference in the devotionals
 node spoken.test.mjs   # scripture references in speech, transcript tidying
@@ -79,6 +82,8 @@ node update.test.mjs   # version comparison for the update notice
 | `transcribe.js`, `spoken.js` | Speech to text, and finding spoken scripture references |
 | `bibleImport.js`, `bibleStore.js` | Importing Bible files from other apps |
 | `PlanView.js`, `daily.js` | Reading plan screen and daily devotional |
+| `Memory.js`, `memorize.js` | Memory verses tab and its practice schedule |
+| `PrayerJournal.js` | Prayer journal in the Devotions tab |
 | `notePdf.js`, `models.js` | Note PDF export; model downloads |
 | `bible.js`, `data/` | Translation list and the embedded Bibles |
 | `scripts/build-bibles.mjs` | Converts eBible.org downloads into `data/*.json` |

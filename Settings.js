@@ -7,9 +7,9 @@ import * as AI from './aivoice';
 import { speakQueue, stopSpeaking } from './speaker';
 
 const SAMPLE = 'The Lord is my shepherd; I shall not want. He makes me lie down in green pastures.';
-import { chapterName, dayKey, perDay, PLAN_ORDERS, planProgress, todaysReading, TOTAL_CHAPTERS } from './plan';
+import { chapterName, dayKey, perDay, PLAN_ORDERS, planDays, planMaxDays, planProgress, planTotal, switchPlan, todaysReading } from './plan';
 
-const PRESETS = [['1 chapter a day', TOTAL_CHAPTERS], ['2 years', 730], ['1 year', 365], ['6 months', 182], ['90 days', 90], ['30 days', 30]];
+const PRESETS = [['2 years', 730], ['1 year', 365], ['6 months', 182], ['90 days', 90], ['30 days', 30]];
 const THEMES = [['auto', 'Match phone'], ['light', 'Light'], ['dark', 'Dark']];
 
 export default function Settings({ visible, state, streak, voices, onChange, onStopReading, onClose, onOpenPlan, onBackup, onRestore }) {
@@ -84,14 +84,14 @@ export default function Settings({ visible, state, streak, voices, onChange, onS
           <Text style={styles.planBtnText}><Icon name="calendar-month-outline" size={17} color={c.accent} />  Open plan: days, catch-up and progress</Text>
         </Pressable>
         <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${Math.round(planProgress(state) * 100)}%` }]} /></View>
-        <Text style={styles.muted}>{Math.round(planProgress(state) * 100)}% done · {perDay(state.plan) === 1 ? '1 chapter' : `about ${perDay(state.plan)} chapters`} a day · finish in {state.plan.days} days</Text>
-        <Chips items={PRESETS} value={state.plan.days} onPick={(days) => onChange({ plan: { ...state.plan, days } })} />
+        <Text style={styles.muted}>{Math.round(planProgress(state) * 100)}% done · {perDay(state.plan) === 1 ? '1 chapter' : `about ${perDay(state.plan)} chapters`} a day · finish in {planDays(state.plan)} days</Text>
+        <Chips items={Object.entries(PLAN_ORDERS).map(([id, label]) => [label, id])} value={state.plan.order ?? 'canon'}
+          onPick={(order) => onChange((s) => switchPlan(s, order))} />
+        <Chips items={[[planMaxDays(state.plan) === planTotal(state.plan) ? '1 chapter a day' : 'Slowest', planMaxDays(state.plan)], ...PRESETS.filter(([, d]) => d < planMaxDays(state.plan))]} value={state.plan.days} onPick={(days) => onChange({ plan: { ...state.plan, days } })} />
         <Row label="Custom length">
-          <Stepper value={`${state.plan.days} days`} onMinus={() => onChange({ plan: { ...state.plan, days: Math.max(7, state.plan.days - (state.plan.days > 100 ? 10 : 1)) } })}
-            onPlus={() => onChange({ plan: { ...state.plan, days: Math.min(TOTAL_CHAPTERS, state.plan.days + (state.plan.days >= 100 ? 10 : 1)) } })} />
+          <Stepper value={`${planDays(state.plan)} days`} onMinus={() => onChange({ plan: { ...state.plan, days: Math.max(7, planDays(state.plan) - (planDays(state.plan) > 100 ? 10 : 1)) } })}
+            onPlus={() => onChange({ plan: { ...state.plan, days: Math.min(planMaxDays(state.plan), planDays(state.plan) + (planDays(state.plan) >= 100 ? 10 : 1)) } })} />
         </Row>
-        <Chips items={Object.entries(PLAN_ORDERS).map(([id, label]) => [label, id])} value={state.plan.order}
-          onPick={(order) => onChange({ plan: { ...state.plan, order } })} />
         <Pressable style={styles.linkBtn} accessibilityRole="button" onPress={() => Alert.alert('Start the plan over?', 'Your progress goes back to the first day. Your streak, notes and highlights are kept.', [
           { text: 'Cancel', style: 'cancel' },
           { text: 'Start over', style: 'destructive', onPress: () => onChange({ chapter: 0, lastDay: null }) },

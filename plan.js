@@ -59,26 +59,60 @@ export function currentStreak(state, today = new Date()) {
   return [dayKey(today), dayKey(yesterday)].includes(state.lastDay) ? state.streak : 0;
 }
 
-// Reading plans: finish the Bible in `days` days, in canonical order or New Testament first.
+// Reading plans. Each plan is one or more lists of chapters ("parts"); every day reads an even slice of each part,
+// so Psalms and Proverbs gives some psalms plus one proverb a day, and a 365-day plan really ends on day 365.
+const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+const OT = range(0, 38);
+const NT = range(39, 65);
+// By book, roughly in the order the events happened or the books were written.
+const CHRONO = ['Genesis', 'Job', 'Exodus', 'Leviticus', 'Numbers', 'Deuteronomy', 'Joshua', 'Judges', 'Ruth', '1 Samuel', '2 Samuel',
+  '1 Chronicles', 'Psalms', '1 Kings', 'Proverbs', 'Ecclesiastes', 'Song of Solomon', '2 Chronicles', '2 Kings', 'Jonah', 'Amos', 'Hosea',
+  'Joel', 'Isaiah', 'Micah', 'Nahum', 'Zephaniah', 'Habakkuk', 'Jeremiah', 'Lamentations', 'Obadiah', 'Ezekiel', 'Daniel', 'Ezra', 'Haggai',
+  'Zechariah', 'Esther', 'Nehemiah', 'Malachi', 'Matthew', 'Mark', 'Luke', 'John', 'Acts', 'James', 'Galatians', '1 Thessalonians',
+  '2 Thessalonians', '1 Corinthians', '2 Corinthians', 'Romans', 'Ephesians', 'Philippians', 'Colossians', 'Philemon', '1 Timothy', 'Titus',
+  '1 Peter', 'Hebrews', '2 Timothy', '2 Peter', 'Jude', '1 John', '2 John', '3 John', 'Revelation'].map((n) => BOOKS.findIndex(([b]) => b === n));
+export const PLANS = {
+  canon: { label: 'Genesis to Revelation', parts: [[...OT, ...NT]] },
+  nt: { label: 'New Testament first', parts: [[...NT, ...OT]] },
+  both: { label: 'Old and New Testament together', parts: [OT, NT] },
+  chrono: { label: 'In the order it happened', parts: [CHRONO] },
+  ntonly: { label: 'New Testament only', parts: [NT], days: 90 },
+  gospels: { label: 'The four Gospels', parts: [range(39, 42)], days: 30 },
+  psalms: { label: 'Psalms and Proverbs', parts: [[18], [19]], days: 31 },
+};
+export const PLAN_ORDERS = Object.fromEntries(Object.entries(PLANS).map(([id, p]) => [id, p.label]));
 export const DEFAULT_PLAN = { days: TOTAL_CHAPTERS, order: 'canon' };
-export const PLAN_ORDERS = { canon: 'Genesis to Revelation', nt: 'New Testament first' };
-const NT_START = BOOKS.slice(0, 39).reduce((n, [, c]) => n + c, 0);
 
-// Chapters are spread evenly: a 365-day plan reads 3 or 4 a day and really ends on day 365.
-const planDays = (plan = DEFAULT_PLAN) => Math.min(plan.days, TOTAL_CHAPTERS);
-export const dayEnd = (plan, n) => Math.min(TOTAL_CHAPTERS, Math.floor((Math.max(n, 0) * TOTAL_CHAPTERS) / planDays(plan))); // chapters read by the end of day n
+const chaptersOf = (books) => books.flatMap((book) => range(1, BOOKS[book][1]).map((chapter) => ({ book, chapter })));
+const partsCache = {};
+const partsOf = (plan = DEFAULT_PLAN) => (partsCache[plan.order] ??= (PLANS[plan.order] ?? PLANS.canon).parts.map(chaptersOf));
+// Chapters in the whole plan, and the most days it can be spread over (every day must read at least one chapter).
+export const planTotal = (plan) => partsOf(plan).reduce((n, p) => n + p.length, 0);
+export const planMaxDays = (plan) => Math.max(...partsOf(plan).map((p) => p.length));
+export const planDays = (plan = DEFAULT_PLAN) => Math.min(plan.days, planMaxDays(plan));
+const partEnd = (part, plan, n) => Math.floor((Math.min(Math.max(n, 0), planDays(plan)) * part.length) / planDays(plan));
+export const dayEnd = (plan, n) => partsOf(plan).reduce((sum, part) => sum + partEnd(part, plan, n), 0); // chapters read by the end of day n
 // Whole plan days covered by the first `chapter` chapters.
 export function daysDone(plan, chapter) {
-  let n = Math.floor((chapter * planDays(plan)) / TOTAL_CHAPTERS);
+  let n = Math.floor((chapter * planDays(plan)) / planTotal(plan));
   while (n < planDays(plan) && dayEnd(plan, n + 1) <= chapter) n++;
   while (n > 0 && dayEnd(plan, n) > chapter) n--;
   return n;
 }
 // Average chapters a day, for display ("3.3").
-export const perDay = (plan = DEFAULT_PLAN) => Math.round((TOTAL_CHAPTERS / planDays(plan)) * 10) / 10;
+export const perDay = (plan = DEFAULT_PLAN) => Math.round((planTotal(plan) / planDays(plan)) * 10) / 10;
 
-// The n-th chapter of the plan, as { book, chapter }.
-export const planChapter = (plan = DEFAULT_PLAN, n) => chapterAt(plan.order === 'nt' ? n + NT_START : n);
+// The n-th chapter of the plan read straight through, as { book, chapter }.
+export const planChapter = (plan = DEFAULT_PLAN, n) => partsOf(plan).flat()[n];
+
+// Switching plans keeps your place in the one you leave, so switching back carries on where you were.
+export function switchPlan(state, order, today = new Date()) {
+  const old = state.plan ?? DEFAULT_PLAN;
+  if (old.order === order) return state;
+  const savedPlans = { ...state.savedPlans, [old.order ?? 'canon']: { ...old, chapter: state.chapter } };
+  const { chapter = 0, ...plan } = savedPlans[order] ?? { order, days: PLANS[order].days ?? 365, start: dayKey(today) };
+  return { ...state, plan, chapter, savedPlans };
+}
 
 // Today's chapters (state.chapter counts chapters of the plan already finished).
 export const todaysReading = (state) => {
@@ -87,7 +121,7 @@ export const todaysReading = (state) => {
   return dayChapters(state.plan, Math.min(day, planDays(state.plan)));
 };
 
-export const planProgress = (state) => Math.min(state.chapter / TOTAL_CHAPTERS, 1);
+export const planProgress = (state) => Math.min(state.chapter / planTotal(state.plan), 1);
 
 // Whole days between two YYYY-MM-DD keys.
 export const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
@@ -102,10 +136,7 @@ export function planStatus(state, today = new Date()) {
 }
 
 // The chapters of plan day n (1-based).
-export function dayChapters(plan, n) {
-  const first = dayEnd(plan, n - 1);
-  return Array.from({ length: Math.max(0, dayEnd(plan, n) - first) }, (_, i) => planChapter(plan, first + i));
-}
+export const dayChapters = (plan, n) => partsOf(plan).flatMap((part) => part.slice(partEnd(part, plan, n - 1), partEnd(part, plan, n)));
 
 // Marks plan days 1..n as read (or unmarks down to n). Reaching today's day counts for the streak.
 export function markThrough(state, n, today = new Date()) {

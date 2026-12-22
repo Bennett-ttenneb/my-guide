@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { useTheme } from './theme';
-import { chapterName, dayChapters, perDay, planProgress, planStatus } from './plan';
+import { chapterName, dayChapters, perDay, PLAN_ORDERS, planProgress, planStatus } from './plan';
 
 const ROW = 68;
 
@@ -26,10 +26,11 @@ export default function PlanView({ visible, state, onClose, onMark, onOpen, onLi
         </View>
 
         <View style={styles.summary}>
+          <Text style={styles.muted}>{PLAN_ORDERS[state.plan.order ?? 'canon']}</Text>
           <Text style={styles.big}>Day {Math.min(day, total)} of {total}</Text>
           <View style={styles.track}><View style={[styles.fill, { width: `${Math.round(planProgress(state) * 100)}%` }]} /></View>
-          <Text style={styles.muted}>{completed} days read · {Math.round(planProgress(state) * 100)}% of the Bible · {perDay(state.plan) === 1 ? "1 chapter" : `about ${perDay(state.plan)} chapters`} a day</Text>
-          {state.plan.days !== 365 && (
+          <Text style={styles.muted}>{completed} days read · {Math.round(planProgress(state) * 100)}% done · {perDay(state.plan) === 1 ? "1 chapter" : `about ${perDay(state.plan)} chapters`} a day</Text>
+          {state.plan.days !== 365 && ['canon', 'nt', undefined].includes(state.plan.order) && (
             <Pressable onPress={onYear} style={styles.link} accessibilityRole="button"><Text style={styles.linkText}>Switch to Bible in a year (365 days)</Text></Pressable>
           )}
           <Text style={styles.muted}>Daily reminder at {String(state.hour).padStart(2, '0')}:00 (change it in Settings).</Text>

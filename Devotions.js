@@ -5,11 +5,12 @@ import { useTheme } from './theme';
 import { TOPICS } from './topics';
 import { parseRange, rangeText, refName } from './nav';
 import { dailyFor, dailyHistory } from './daily';
+import PrayerJournal from './PrayerJournal';
 
-const KINDS = [['prayer', 'Prayers'], ['devotional', 'Devotionals']];
+const KINDS = [['prayer', 'Prayers'], ['devotional', 'Devotionals'], ['journal', 'My prayers']];
 
 // Topical prayers and devotionals built from scripture; verses are shown in the reader's chosen translation.
-export default function Devotions({ bible, speaking, onRead, onStop, onGo }) {
+export default function Devotions({ bible, speaking, onRead, onStop, onGo, prayers, onPrayers }) {
   const c = useTheme();
   const styles = useMemo(() => makeStyles(c), [c]);
   const [kind, setKind] = useState('prayer');
@@ -70,6 +71,7 @@ export default function Devotions({ bible, speaking, onRead, onStop, onGo }) {
       <FlatList
         ListHeaderComponent={header}
         data={TOPICS.filter((t) => t.kind === kind)}
+        ListFooterComponent={kind === 'journal' && <PrayerJournal prayers={prayers} onChange={onPrayers} onRead={onRead} speaking={speaking} onStop={onStop} />}
         keyExtractor={(t) => t.id}
         numColumns={2}
         columnWrapperStyle={{ gap: 10 }}

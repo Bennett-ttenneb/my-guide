@@ -17,6 +17,8 @@ import { verseOfTheDay, VerseWidget } from './widget';
 import { restoreBackup, saveBackup } from './backup';
 import { backupImported, loadImported, pickAndImport, removeImported } from './bibleStore';
 import Devotions from './Devotions';
+import Memory from './Memory';
+import { newMemory } from './memorize';
 import { TRANSLATIONS, getBible } from './bible';
 import { refName, verseKey } from './nav';
 import { COLORS } from './colors';
@@ -32,7 +34,7 @@ const KEY = 'morning-bible';
 const START = {
   chapter: 0, streak: 0, best: 0, lastDay: null, hour: 7, voice: null, translation: 'web', pos: { book: 0, chapter: 1 }, fontSize: 19,
   bookmarks: [], marks: {}, history: [], quickNotes: [], plan: DEFAULT_PLAN, theme: 'auto', aiVoice: null,
-  name: '', imported: [], splitRatio: 0.55, rate: 1, sleepMinutes: 90,
+  name: '', imported: [], splitRatio: 0.55, rate: 1, sleepMinutes: 90, memory: [], prayers: [],
 };
 const translationOf = (s) => [...TRANSLATIONS, ...(s.imported ?? [])].find((t) => t.id === s.translation);
 const greetingFor = (name, hour = new Date().getHours()) =>
@@ -47,13 +49,24 @@ Notifications.setNotificationHandler({
 });
 
 // shortcut: the OS won't let an app start talking on its own, so the alarm is a notification you tap; fine for a personal app.
-async function scheduleMorning(hour) {
+// Memory verses get one extra reminder, 5 minutes later, on the next day one is due (never today: you're in the app).
+async function scheduleMorning(hour, nextDue) {
   const { granted } = await Notifications.requestPermissionsAsync();
   if (!granted) return;
   await Notifications.cancelAllScheduledNotificationsAsync();
   await Notifications.scheduleNotificationAsync({
     content: { title: 'Good morning', body: 'Tap to hear today’s chapter.' },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour, minute: 0 },
+  });
+  if (!nextDue) return;
+  const when = new Date(`${nextDue}T00:00:00`);
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  if (when < tomorrow) when.setFullYear(tomorrow.getFullYear(), tomorrow.getMonth(), tomorrow.getDate());
+  when.setHours(hour, 5, 0, 0);
+  await Notifications.scheduleNotificationAsync({
+    content: { title: 'Memory verses', body: 'Tap to practise the verses you’re learning.', data: { memory: true } },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: when },
   });
 }
 
@@ -68,7 +81,7 @@ export default function App() {
   const [voices, setVoices] = useState([]);
   const [speakingVerse, setSpeakingVerse] = useState(null); // verse index being read; -1 = reading the title; null = silent
   const [sheet, setSheet] = useState(null); // 'nav' | 'translation' | 'settings'
-  const [tab, setTab] = useState('bible'); // 'bible' | 'notes'
+  const [tab, setTab] = useState('bible'); // 'bible' | 'devotions' | 'notes' | 'memory'
   const [selected, setSelected] = useState(null); // verse index whose action sheet is open
   const [compare, setCompare] = useState(null); // { ref, book, chapter, i } shown in every translation
   const [refs, setRefs] = useState(null); // { ref, book, chapter, i } whose cross-references are open
@@ -119,15 +132,17 @@ export default function App() {
   useEffect(() => {
     if (!state || !reminder) return;
     Notifications.clearLastNotificationResponse();
+    if (reminder.notification.request.content.data?.memory) return setTab('memory');
     if (dayKey(new Date(reminder.notification.date)) !== dayKey() || state.lastDay === dayKey()) return;
     const today = todaysReading(state);
     update({ pos: today[0] });
     read({ ...state, pos: today[0] }, { chapters: today });
   }, [reminder, !!state]);
 
+  const nextDue = state?.memory.reduce((min, m) => (!min || m.due < min ? m.due : min), null);
   useEffect(() => {
-    if (state) scheduleMorning(state.hour);
-  }, [state?.hour]);
+    if (state) scheduleMorning(state.hour, nextDue);
+  }, [state?.hour, nextDue]);
 
   // Verses in the chapter on screen; scrolling past them throws (reading can run a verse ahead of a page turn).
   const shownVerses = () => (state ? getBible(state.translation)[state.pos.book]?.[state.pos.chapter - 1]?.length ?? 0 : 0);
@@ -375,6 +390,8 @@ export default function App() {
   };
   const sel = selected === null ? null : { i: selected, key: keyOf(selected), ref: refOf(selected), text: verses[selected] };
   const status = planStatus(state);
+  const memoryDue = state.memory.filter((m) => m.due <= dayKey()).length;
+  const learning = sel && state.memory.some((m) => m.key === sel.key);
   ratioRef.current = state.splitRatio ?? 0.55;
   const shown = ratio ?? ratioRef.current;
 
@@ -465,7 +482,10 @@ export default function App() {
         </>
   );
   const left = tab === 'devotions'
-    ? <Devotions bible={bible} speaking={speaking} onRead={readTexts} onStop={stop} onGo={go} />
+    ? <Devotions bible={bible} speaking={speaking} onRead={readTexts} onStop={stop} onGo={go} prayers={state.prayers} onPrayers={(prayers) => update({ prayers })} />
+    : tab === 'memory'
+    ? <Memory memory={state.memory} onChange={(memory) => update({ memory })} onRead={readTexts} onStop={stop}
+        onGo={(m) => { const [b, ch, v] = m.key.split('.').map(Number); go({ book: b, chapter: ch }, v - 1); }} />
     : tab === 'notes' && !split ? notesList : bibleView;
   const notesPane = rich
     ? <RichNote key={rich === 'new' ? 'new' : `${rich.id}-${rich.updated}`} inline note={rich === 'new' ? null : rich} bible={bible} onSave={saveNote} onDelete={deleteNote} onOpenVerse={openVerse} onVerseHeard={openVerse} onAutosave={autosaveNote} />
@@ -491,7 +511,7 @@ export default function App() {
       )}
 
       <View style={styles.tabs}>
-        {[['bible', 'Bible'], ['devotions', 'Devotions'], ...(split ? [] : [['notes', 'Notes']])].map(([id, label]) => (
+        {[['bible', 'Bible'], ['devotions', 'Devotions'], ...(split ? [] : [['notes', 'Notes']]), ['memory', `Memory${memoryDue ? ` (${memoryDue})` : ''}`]].map(([id, label]) => (
           <Pressable key={id} onPress={() => setTab(id)} style={[styles.tab, tab === id && styles.tabOn]} accessibilityRole="tab" accessibilityState={{ selected: tab === id }}>
             <Text style={[styles.tabText, tab === id && styles.tabTextOn]}>{label}</Text>
           </Pressable>
@@ -526,7 +546,12 @@ export default function App() {
               </View>
               <ActionRow icon="pencil-outline" label={marks[sel.key]?.note ? 'Edit note' : 'Add note'} onPress={() => { setSelected(null); editVerseNote(sel.key, sel.ref, sel.text); }} />
               <ActionRow icon="bookmark-outline" label={bookmarks.includes(sel.key) ? 'Remove bookmark' : 'Bookmark'} onPress={() => { toggleBookmark(sel.key); setSelected(null); }} />
-              <ActionRow icon="play" label="Read aloud from here" onPress={() => { setSelected(null); read(state, sel.i); }} />
+              <ActionRow icon="brain" label={learning ? 'Stop learning by heart' : 'Learn by heart'} onPress={() => {
+                setSelected(null);
+                update((s) => ({ memory: learning ? s.memory.filter((m) => m.key !== sel.key) : [...s.memory, newMemory({ key: sel.key, ref: sel.ref, text: sel.text, short: translationOf(s)?.short })] }));
+                if (!learning) Alert.alert('Added to memory verses', `${sel.ref} is in the Memory tab, ready to practise.`);
+              }} />
+              <ActionRow icon="play" label="Read aloud from here" onPress={() => { setSelected(null); read(state, { from: sel.i }); }} />
               <ActionRow icon="share-variant-outline" label="Share as text" onPress={() => { setSelected(null); Share.share({ message: `${sel.text}\n— ${sel.ref} (${translationOf(state)?.short})` }); }} />
               <ActionRow icon="compare-horizontal" label="Compare translations" onPress={() => { setSelected(null); setCompare({ ref: sel.ref, book: pos.book, chapter: pos.chapter, i: sel.i }); }} />
               <ActionRow icon="link-variant" label="Cross-references" onPress={() => { setSelected(null); setRefs({ ref: sel.ref, book: pos.book, chapter: pos.chapter, i: sel.i }); }} />

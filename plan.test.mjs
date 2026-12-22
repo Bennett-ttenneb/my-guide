@@ -73,3 +73,28 @@ assert.deepEqual([planStatus(y, new Date(2026, 0, 5)).behind, y.streak, y.lastDa
 y = markThrough(y, 4, new Date(2026, 0, 5)); // undo today
 assert.deepEqual([y.chapter, y.streak, y.lastDay], [13, 0, null]);
 console.log('year ok');
+
+import { PLANS, planTotal, planDays, switchPlan, dayEnd } from './plan.js';
+for (const [order, p] of Object.entries(PLANS)) {
+  const plan = { order, days: p.days ?? 365 };
+  const days = Array.from({ length: planDays(plan) }, (_, i) => dayChapters(plan, i + 1));
+  assert.ok(days.every((d) => d.length > 0), `${order}: no empty days`);
+  assert.equal(days.flat().length, planTotal(plan), `${order}: every chapter once`);
+  assert.equal(new Set(days.flat().map(chapterName)).size, planTotal(plan), `${order}: no repeats`);
+  assert.equal(dayEnd(plan, planDays(plan)), planTotal(plan));
+}
+assert.equal(planTotal({ order: 'chrono' }), 1189);
+assert.equal(new Set(PLANS.chrono.parts[0]).size, 66);
+assert.deepEqual(dayChapters({ order: 'psalms', days: 31 }, 1).map(chapterName), ['Psalms 1', 'Psalms 2', 'Psalms 3', 'Psalms 4', 'Proverbs 1']);
+assert.equal(chapterName(dayChapters({ order: 'psalms', days: 31 }, 31).at(-1)), 'Proverbs 31');
+assert.equal(planTotal({ order: 'gospels' }), 89);
+const both = dayChapters({ order: 'both', days: 365 }, 2).map(chapterName);
+assert.ok(both.includes('Genesis 3') && both.includes('Matthew 1'), both.join());
+assert.equal(planDays({ order: 'both', days: 2000 }), 929); // capped so no day is empty
+let w = { chapter: 36, plan: { order: 'canon', days: 1189, start: '2026-11-15' } };
+w = switchPlan(w, 'gospels', new Date(2026, 11, 22));
+assert.deepEqual([w.chapter, w.plan.order, w.plan.days, w.plan.start], [0, 'gospels', 30, '2026-12-22']);
+w = switchPlan({ ...w, chapter: 9 }, 'canon');
+assert.deepEqual([w.chapter, w.plan.days, w.plan.start], [36, 1189, '2026-11-15']); // back where you were
+assert.equal(switchPlan(w, 'gospels').chapter, 9);
+console.log('more plans ok');
