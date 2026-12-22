@@ -1,4 +1,6 @@
 import { registerRootComponent } from 'expo';
+import { registerWidgetTaskHandler } from 'react-native-android-widget';
+import { widgetTaskHandler } from './widget';
 
 import App from './App';
 import ErrorScreen from './ErrorScreen';
@@ -11,3 +13,5 @@ registerRootComponent(() => (
     <App />
   </ErrorScreen>
 ));
+
+registerWidgetTaskHandler(widgetTaskHandler);

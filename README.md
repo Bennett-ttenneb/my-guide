@@ -28,6 +28,9 @@ Get the latest APK from the **[Releases page](https://github.com/Bennett-ttenneb
 - Notes with titles, checklists, formatting, voice recordings, photos and drawings
 - Live transcriber for sermons and Bible studies (offline, runs for hours); scriptures it hears become tappable links
 - Transcribe audio files (MP3, M4A, WAV) into point-form notes
+- Compare a verse in every translation on the phone, and see its cross-references (OpenBible.info, CC BY)
+- Back up everything (notes, highlights, bookmarks, plan, streak, settings, imported Bibles, note photos) to one file and restore it on a new phone
+- Verse of the day home-screen widget
 - Share a verse as text or as a square picture card (verse, reference and Lamp logo on orange or one of your own photos)
 - Share notes as text or PDF, with the linked verses written out
 - A new devotional every day (reading, reflection and verse), with earlier days to look back on

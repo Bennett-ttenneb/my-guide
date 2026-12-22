@@ -12,7 +12,7 @@ import { chapterName, dayKey, perDay, PLAN_ORDERS, planProgress, todaysReading, 
 const PRESETS = [['1 chapter a day', TOTAL_CHAPTERS], ['2 years', 730], ['1 year', 365], ['6 months', 182], ['90 days', 90], ['30 days', 30]];
 const THEMES = [['auto', 'Match phone'], ['light', 'Light'], ['dark', 'Dark']];
 
-export default function Settings({ visible, state, streak, voices, onChange, onStopReading, onClose, onOpenPlan }) {
+export default function Settings({ visible, state, streak, voices, onChange, onStopReading, onClose, onOpenPlan, onBackup, onRestore }) {
   const c = useTheme();
   const styles = useMemo(() => makeStyles(c), [c]);
   const [voicesOpen, setVoicesOpen] = useState(false);
@@ -151,12 +151,21 @@ export default function Settings({ visible, state, streak, voices, onChange, onS
           </View>
         )}
 
+        <Text style={styles.section}>Backup</Text>
+        <Pressable onPress={onBackup} style={styles.planBtn} accessibilityRole="button">
+          <Text style={styles.planBtnText}><Icon name="content-save-outline" size={17} color={c.accent} />  Back up everything</Text>
+        </Pressable>
+        <Text style={styles.muted}>Notes, highlights, bookmarks, plan, streak, settings, imported Bibles and note photos, in one file in Download. Keep it safe (for example on Google Drive) for a new phone.</Text>
+        <Pressable onPress={onRestore} style={styles.linkBtn} accessibilityRole="button">
+          <Text style={[styles.linkText, { color: c.accent }]}>Restore from a backup</Text>
+        </Pressable>
+
         <Pressable style={styles.button} onPress={() => { stopSpeaking(); setVoicesOpen(false); onClose(); }} accessibilityRole="button">
           <Text style={styles.buttonText}>Done</Text>
         </Pressable>
 
         <Text style={styles.credit}>Lamp · made by BBotnics Industries</Text>
-        <Text style={styles.footnote}>Bible texts from eBible.org: public domain, except where a licence is shown in the translation list. Natural voices: Piper models. Speech to text: Kroko ASR by Banafo (CC BY-SA 4.0). Both run on sherpa-onnx.</Text>
+        <Text style={styles.footnote}>Bible texts from eBible.org: public domain, except where a licence is shown in the translation list. Natural voices: Piper models. Speech to text: Kroko ASR by Banafo (CC BY-SA 4.0). Both run on sherpa-onnx. Cross-references: OpenBible.info (CC BY).</Text>
         <View style={styles.legal}>
           {[['Privacy policy', 'PRIVACY.md'], ['Terms of use', 'TERMS.md']].map(([label, file]) => (
             <Pressable key={file} onPress={() => Linking.openURL(`https://github.com/Bennett-ttenneb/my-guide/blob/main/${file}`)} style={styles.linkBtn} accessibilityRole="link">

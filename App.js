@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { ActivityIndicator, Alert, FlatList, Image, Linking, Modal, PanResponder, Pressable, Share, StyleSheet, Text, useColorScheme, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Image, Linking, Modal, PanResponder, Pressable, Share, StyleSheet, Text, useColorScheme, useWindowDimensions, View, Platform } from 'react-native';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { DARK, LIGHT, ThemeContext, useTheme } from './theme';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -11,6 +11,10 @@ import * as AI from './aivoice';
 import { chapterName, currentStreak, dayKey, DEFAULT_PLAN, finishToday, markThrough, planProgress, planStatus, step, todaysReading, TOTAL_CHAPTERS, daysDone } from './plan';
 import PlanView from './PlanView';
 import { VerseCardSheet } from './VerseCard';
+import { CompareSheet, RefsSheet } from './CompareSheet';
+import { requestWidgetUpdate } from 'react-native-android-widget';
+import { verseOfTheDay, VerseWidget } from './widget';
+import { restoreBackup, saveBackup } from './backup';
 import { backupImported, loadImported, pickAndImport, removeImported } from './bibleStore';
 import Devotions from './Devotions';
 import { TRANSLATIONS, getBible } from './bible';
@@ -66,6 +70,8 @@ export default function App() {
   const [sheet, setSheet] = useState(null); // 'nav' | 'translation' | 'settings'
   const [tab, setTab] = useState('bible'); // 'bible' | 'notes'
   const [selected, setSelected] = useState(null); // verse index whose action sheet is open
+  const [compare, setCompare] = useState(null); // { ref, book, chapter, i } shown in every translation
+  const [refs, setRefs] = useState(null); // { ref, book, chapter, i } whose cross-references are open
   const [verseCard, setVerseCard] = useState(null); // { text, ref, short } shown as a shareable picture
   const [editing, setEditing] = useState(null); // { title, subtitle, initial, save(text), remove() }
   const [rich, setRich] = useState(null); // note open in the notes editor, 'new', or null
@@ -80,6 +86,11 @@ export default function App() {
   const list = useRef(null);
   const session = useRef(0); // bumps on every stop, so callbacks from an old reading are ignored
   const swipe = useRef(() => {});
+
+  // Keep the home-screen widget in the reader's translation. Never throws: no widget is fine.
+  useEffect(() => {
+    if (state && Platform.OS === 'android') verseOfTheDay(state.translation).then((v) => requestWidgetUpdate({ widgetName: 'Verse', renderWidget: () => <VerseWidget {...v} /> })).catch(() => {});
+  }, [state?.translation]);
 
   const persist = (s) => { AsyncStorage.setItem(KEY, JSON.stringify(s)); return s; };
   const update = (patch) => setState((s) => persist({ ...s, ...(typeof patch === 'function' ? patch(s) : patch) }));
@@ -305,6 +316,47 @@ export default function App() {
     }
   }
 
+  async function backupAll() {
+    setImporting('Making your backup…');
+    try {
+      const name = await saveBackup(state);
+      Alert.alert('Backup saved', `Saved in Download as "${name}". Copy it somewhere safe, such as Google Drive or a computer. On a new phone, install Lamp and use Settings › Restore from a backup.`);
+    } catch (e) {
+      Alert.alert('Could not make the backup', String(e?.message ?? e));
+    } finally {
+      setImporting(false);
+    }
+  }
+
+  function restoreAll() {
+    Alert.alert('Restore from a backup?', 'Your notes, highlights, bookmarks, plan and settings on this phone will be replaced by the ones in the backup.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Choose backup', onPress: async () => {
+        setImporting('Restoring…');
+        try {
+          const res = await restoreBackup();
+          if (!res) return;
+          stop();
+          let next = { ...START, ...res.state };
+          if (next.translation.startsWith('imp-') && !(await loadImported(next.translation))) next = { ...next, translation: 'web' };
+          setState(persist(next));
+          Alert.alert('Restored', `Everything from your backup${res.made ? ` of ${new Date(res.made).toLocaleDateString()}` : ''} is back.`);
+        } catch (e) {
+          Alert.alert('Could not restore', String(e?.message ?? e));
+        } finally {
+          setImporting(false);
+        }
+      } },
+    ]);
+  }
+
+  // Imported versions are only read from storage when first used.
+  async function switchTo(id) {
+    stop(); setSheet(null); setCompare(null); setTarget(compare?.i ?? 0); // from Compare, stay on that verse
+    if (id.startsWith('imp-') && !(await loadImported(id))) return Alert.alert('This version is missing', 'Its file is gone from the phone. Import it again.');
+    update({ translation: id });
+  }
+
   function removeBible(t) {
     Alert.alert(`Remove ${t.short}?`, `${t.name} will be deleted from this phone. You can import the file again later.`, [
       { text: 'Cancel', style: 'cancel' },
@@ -475,12 +527,16 @@ export default function App() {
               <ActionRow icon="bookmark-outline" label={bookmarks.includes(sel.key) ? 'Remove bookmark' : 'Bookmark'} onPress={() => { toggleBookmark(sel.key); setSelected(null); }} />
               <ActionRow icon="play" label="Read aloud from here" onPress={() => { setSelected(null); read(state, sel.i); }} />
               <ActionRow icon="share-variant-outline" label="Share as text" onPress={() => { setSelected(null); Share.share({ message: `${sel.text}\n— ${sel.ref} (${translationOf(state)?.short})` }); }} />
+              <ActionRow icon="compare-horizontal" label="Compare translations" onPress={() => { setSelected(null); setCompare({ ref: sel.ref, book: pos.book, chapter: pos.chapter, i: sel.i }); }} />
+              <ActionRow icon="link-variant" label="Cross-references" onPress={() => { setSelected(null); setRefs({ ref: sel.ref, book: pos.book, chapter: pos.chapter, i: sel.i }); }} />
               <ActionRow icon="image-outline" label="Share as picture" onPress={() => { setSelected(null); setVerseCard({ text: sel.text, ref: sel.ref, short: translationOf(state)?.short }); }} />
             </Pressable>
           )}
         </Pressable>
       </Modal>
 
+      <CompareSheet verse={compare} current={state.translation} imported={state.imported} onPick={switchTo} onClose={() => setCompare(null)} />
+      <RefsSheet verse={refs} translation={state.translation} onGo={(r) => { setRefs(null); go({ book: r.book, chapter: r.chapter }, r.verse - 1); }} onClose={() => setRefs(null)} />
       <VerseCardSheet verse={verseCard} onClose={() => setVerseCard(null)} />
 
       {rich && !split && <RichNote key={rich === 'new' ? 'new' : `${rich.id}-${rich.updated}`} note={rich === 'new' ? null : rich} bible={bible} onSave={saveNote} onDelete={deleteNote} onOpenVerse={openVerse} onAutosave={autosaveNote} />}
@@ -499,7 +555,7 @@ export default function App() {
             <Text style={styles.menuTitle}>Translation</Text>
             <FlatList data={[...TRANSLATIONS, ...state.imported]} keyExtractor={(t) => t.id} style={{ maxHeight: 440 }} renderItem={({ item: t }) => (
               <Pressable style={styles.menuRow} accessibilityRole="button" onLongPress={t.id.startsWith('imp-') ? () => removeBible(t) : undefined}
-                onPress={() => { stop(); setSheet(null); setTarget(0); update({ translation: t.id }); }}>
+                onPress={() => switchTo(t.id)}>
                 <Text style={[styles.menuText, t.id === state.translation && styles.menuCurrent]}>
                   {t.id === state.translation && <><Icon name="check" size={17} color={c.accent} />{' '}</>}{t.short} · {t.name}
                 </Text>
@@ -521,7 +577,8 @@ export default function App() {
       </Modal>
 
       <Settings visible={sheet === 'settings'} state={state} streak={streak} voices={voices}
-        onChange={update} onStopReading={stop} onClose={() => setSheet(null)} onOpenPlan={() => setSheet('plan')} />
+        onChange={update} onStopReading={stop} onClose={() => setSheet(null)} onOpenPlan={() => setSheet('plan')}
+        onBackup={backupAll} onRestore={restoreAll} />
       <PlanView visible={sheet === 'plan'} state={state} onClose={() => setSheet(null)}
         onMark={(n) => update((s) => markThrough(s, n))}
         onOpen={(p) => p && go(p)}

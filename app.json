@@ -2,7 +2,7 @@
   "expo": {
     "name": "Lamp",
     "slug": "morning-bible",
-    "version": "2.7.1",
+    "version": "2.8.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -17,7 +17,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "package": "com.bbotnics.myguide",
-      "versionCode": 23
+      "versionCode": 24
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -61,6 +61,24 @@
           "imageWidth": 240,
           "resizeMode": "contain",
           "backgroundColor": "#C2410C"
+        }
+      ],
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "Verse",
+              "label": "Lamp verse of the day",
+              "description": "Today's verse. Tap to open Lamp.",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 3600000
+            }
+          ]
         }
       ]
     ]
