@@ -41,7 +41,21 @@ const LOAD = {
 
 // Versions the user imported (see bibleStore.js), held in memory once loaded.
 const imported = {};
-export const registerBible = (id, books) => { imported[id] = books; };
-export const unregisterBible = (id) => { delete imported[id]; };
+// Section headings of imported versions, by "book.chapterIndex.verseIndex" (all 0-based). Stored text carries
+// them as "Heading\u001eVerse" (see bibleImport.js); they are split off here so copies, pictures and read-aloud never see them.
+const headings = {};
+export const registerBible = (id, books) => {
+  const heads = {};
+  imported[id] = books.map((chapters, b) => chapters.map((verses, c) => verses.map((t, v) => {
+    const i = t ? t.indexOf('\u001e') : -1;
+    if (i < 0) return t;
+    heads[`${b}.${c}.${v}`] = t.slice(0, i);
+    return t.slice(i + 1);
+  })));
+  headings[id] = heads;
+};
+export const unregisterBible = (id) => { delete imported[id]; delete headings[id]; };
+// The heading(s) shown above a verse, one per line, or undefined.
+export const headingOf = (id, book, chapterIndex, verseIndex) => headings[id]?.[`${book}.${chapterIndex}.${verseIndex}`];
 
 export const getBible = (id) => imported[id] ?? (LOAD[id] ?? LOAD.web)();

@@ -19,7 +19,7 @@ import { backupImported, loadImported, pickAndImport, removeImported } from './b
 import Devotions from './Devotions';
 import Memory from './Memory';
 import { newMemory } from './memorize';
-import { TRANSLATIONS, getBible } from './bible';
+import { TRANSLATIONS, getBible, headingOf } from './bible';
 import { refName, verseKey } from './nav';
 import { COLORS } from './colors';
 import Navigator from './Navigator';
@@ -92,6 +92,8 @@ export default function App() {
   const { width, height } = useWindowDimensions();
   // Tablets, and phones turned sideways, show the Bible and notes side by side.
   const split = width >= 700 || (width > height && width >= 560);
+  // Phones turned sideways: drop the greeting and today banner and fold the bottom buttons into the top bar, so verses get the room.
+  const short = height < 500;
   const [ratio, setRatio] = useState(null); // live divider position while dragging
   const dragStart = useRef(0.55);
   const paneWidth = useRef(1);
@@ -401,18 +403,45 @@ export default function App() {
           onEditQuick={(n) => setRich(state.quickNotes.find((q) => q.id === n.id) ?? 'new')}
           onEditVerse={(key) => { const [b, ch, v] = key.split('.').map(Number); editVerseNote(key, refName({ book: b, chapter: ch, verse: v }), bible[b]?.[ch - 1]?.[v - 1]); }} />
   );
+  const prevBtn = (
+            <Pressable style={[styles.navBtn, short && styles.navBtnShort]} onPress={() => go(step(pos, -1))} accessibilityRole="button" accessibilityLabel="Previous chapter">
+              <Text style={styles.navText}>‹</Text>
+            </Pressable>
+  );
+  const playBtn = (
+            <Pressable style={[styles.play, short && styles.playShort]} onPress={() => (speaking ? stop() : read(state))} accessibilityRole="button" accessibilityLabel={speaking ? 'Stop reading' : 'Read aloud'}>
+              <Text style={styles.playText}><Icon name={speaking ? 'stop' : 'play'} size={20} color="#fff" />{short ? '' : speaking ? '  Stop' : '  Read aloud'}</Text>
+            </Pressable>
+  );
+  const moonBtn = (
+            <Pressable style={[styles.navBtn, short && styles.navBtnShort]} onPress={() => setSheet('sleep')} accessibilityRole="button" accessibilityLabel="Play through the night">
+              <Icon name="moon-waning-crescent" style={styles.moon} />
+            </Pressable>
+  );
+  const nextBtn = (
+            <Pressable style={[styles.navBtn, short && styles.navBtnShort]} onPress={() => go(step(pos, 1))} accessibilityRole="button" accessibilityLabel="Next chapter">
+              <Text style={styles.navText}>›</Text>
+            </Pressable>
+  );
+  const settingsChip = (
+        <Pressable onPress={() => setSheet('settings')} style={styles.chip} accessibilityRole="button" accessibilityLabel={`Streak ${streak} days. Open settings`}>
+          <Text style={styles.chipText}><Icon name="fire" size={17} color={c.accent} /> {streak}   <Icon name="cog-outline" size={17} color={c.accent} /></Text>
+        </Pressable>
+  );
   const bibleView = (
     <>
           <View style={styles.toolbar}>
+            {short && prevBtn}
             <Pressable style={[styles.pill, { flex: 1 }]} onPress={() => setSheet('nav')} accessibilityRole="button" accessibilityLabel={`${chapterName(pos)}. Navigate`}>
               <Text style={styles.pillText}>{chapterName(pos)}  <Icon name="chevron-down" size={17} color={c.bg} /></Text>
             </Pressable>
             <Pressable style={styles.pill} onPress={() => setSheet('translation')} accessibilityRole="button" accessibilityLabel="Choose translation">
               <Text style={styles.pillText}>{translationOf(state)?.short ?? 'WEB'}  <Icon name="chevron-down" size={17} color={c.bg} /></Text>
             </Pressable>
+            {short && <>{playBtn}{moonBtn}{nextBtn}</>}
           </View>
 
-          {(!doneToday || status.behind > 0) && (
+          {!short && (!doneToday || status.behind > 0) && (
             <View style={styles.banner}>
               <Pressable style={{ flex: 1 }} onPress={() => go(today[0])} accessibilityRole="button" accessibilityLabel={`Open today's reading, ${todayLabel}`}>
                 <Text style={styles.bannerText}>Today: {todayLabel}</Text>
@@ -450,8 +479,10 @@ export default function App() {
               renderItem={({ item, index }) => {
                 if (!item) return null;
                 const mark = marks[keyOf(index)];
+                const head = headingOf(state.translation, pos.book, pos.chapter - 1, index);
                 return (
                   <Pressable onPress={() => setSelected(index)} accessibilityHint="Opens highlight, note and bookmark options">
+                    {head && <Text style={[styles.heading, { fontSize: Math.round(fontSize * 0.9) }]} accessibilityRole="header">{head}</Text>}
                     <Text style={[styles.verse, { fontSize, lineHeight: Math.round(fontSize * 1.55) },
                       mark?.color && { backgroundColor: COLORS[mark.color], color: c.onHighlight },
                       index === speakingVerse && styles.reading]}>
@@ -465,20 +496,7 @@ export default function App() {
             />
           </View>
 
-          <View style={styles.bottomBar}>
-            <Pressable style={styles.navBtn} onPress={() => go(step(pos, -1))} accessibilityRole="button" accessibilityLabel="Previous chapter">
-              <Text style={styles.navText}>‹</Text>
-            </Pressable>
-            <Pressable style={styles.play} onPress={() => (speaking ? stop() : read(state))} accessibilityRole="button">
-              <Text style={styles.playText}><Icon name={speaking ? 'stop' : 'play'} size={20} color="#fff" />{speaking ? '  Stop' : '  Read aloud'}</Text>
-            </Pressable>
-            <Pressable style={styles.navBtn} onPress={() => setSheet('sleep')} accessibilityRole="button" accessibilityLabel="Play through the night">
-              <Icon name="moon-waning-crescent" style={styles.moon} />
-            </Pressable>
-            <Pressable style={styles.navBtn} onPress={() => go(step(pos, 1))} accessibilityRole="button" accessibilityLabel="Next chapter">
-              <Text style={styles.navText}>›</Text>
-            </Pressable>
-          </View>
+          {!short && <View style={styles.bottomBar}>{prevBtn}{playBtn}{moonBtn}{nextBtn}</View>}
         </>
   );
   const left = tab === 'devotions'
@@ -493,16 +511,14 @@ export default function App() {
 
   return (
     <ThemeContext.Provider value={c}>
-    <View style={styles.container}>
-      <View style={styles.header}>
+    <View style={[styles.container, short && styles.containerShort]}>
+      {!short && <View style={styles.header}>
         <View>
           <Text style={styles.brand}>{greetingFor(state.name)}</Text>
           <Text style={styles.byline}>Lamp · by BBotnics Industries</Text>
         </View>
-        <Pressable onPress={() => setSheet('settings')} style={styles.chip} accessibilityRole="button" accessibilityLabel={`Streak ${streak} days. Open settings`}>
-          <Text style={styles.chipText}><Icon name="fire" size={17} color={c.accent} /> {streak}   <Icon name="cog-outline" size={17} color={c.accent} /></Text>
-        </Pressable>
-      </View>
+        {settingsChip}
+      </View>}
 
       {newVersion && (
         <Pressable onPress={() => Linking.openURL(DOWNLOAD_URL)} style={styles.update} accessibilityRole="link">
@@ -516,6 +532,7 @@ export default function App() {
             <Text style={[styles.tabText, tab === id && styles.tabTextOn]}>{label}</Text>
           </Pressable>
         ))}
+        {short && <View style={{ marginLeft: 6 }}>{settingsChip}</View>}
       </View>
 
       {split ? (
@@ -664,6 +681,7 @@ const makeStyles = (c) => StyleSheet.create({
   divider: { width: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: c.bg },
   grip: { width: 5, height: 56, borderRadius: 3, backgroundColor: c.border },
   container: { flex: 1, backgroundColor: c.bg, paddingTop: 52 },
+  containerShort: { paddingTop: 28 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, marginBottom: 10 },
   brand: { fontSize: 20, fontWeight: '800', color: c.text },
   byline: { fontSize: 12, color: c.muted, fontWeight: '600', letterSpacing: 0.3 },
@@ -694,6 +712,9 @@ const makeStyles = (c) => StyleSheet.create({
   nextChapterText: { color: c.text, fontSize: 16, fontWeight: '700' },
   bottomBar: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 34, borderTopWidth: 1, borderTopColor: c.soft },
   navBtn: { width: 56, height: 56, borderRadius: 28, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' },
+  navBtnShort: { width: 44, height: 44, borderRadius: 22 },
+  playShort: { flex: 0, width: 44, height: 44, borderRadius: 22 },
+  heading: { color: c.text, fontWeight: '700', marginTop: 10, marginBottom: 8 },
   navText: { fontSize: 30, color: c.text, marginTop: -4 },
   play: { flex: 1, height: 56, borderRadius: 28, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' },
   playText: { color: '#fff', fontSize: 19, fontWeight: '700' },

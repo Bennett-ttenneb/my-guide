@@ -10,13 +10,23 @@ const USFM = 'GEN EXO LEV NUM DEU JOS JDG RUT 1SA 2SA 1KI 2KI 1CH 2CH EZR NEH ES
 
 const empty = () => BOOKS.map(() => []);
 const decode = (t) => t.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&amp;/g, '&');
+// Section headings travel with their verse as "Heading\u001eVerse text" (two headings: "One\nTwo\u001e…").
+// bible.js splits them off, so only the reader shows them.
+export const HEAD = '\u001e';
+const withHeads = (heads, body) => (heads.length ? `${heads.join('\n')}${HEAD}${body}` : body);
 // Removes notes and cross-references entirely, then any remaining markup.
-const clean = (t) => decode(t
+const strip = (t) => decode(t
   .replace(/<(note|f|x|rdg|fig)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
-  .replace(/<(RF|TS)\b[^>]*>[\s\S]*?<R[ft]>/gi, '') // MySword footnotes and titles
+  .replace(/<RF\b[^>]*>[\s\S]*?<Rf>/gi, '') // MySword footnotes
   .replace(/<[^>]+>/g, ' ')
   .replace(/\\[a-z]+\d* ?|[{}]/gi, '') // e-Sword RTF codes
   .replace(/\s+/g, ' ')).trim();
+const clean = (t) => {
+  const heads = [];
+  // MySword headings: <TS>Joseph’s Dreams<Ts> (closed by <Ts>, same letters, other case).
+  const body = strip(t.replace(/<TS>([\s\S]*?)<Ts>/g, (_, h) => { const x = strip(h); if (x) heads.push(x); return ' '; }));
+  return withHeads(heads, body);
+};
 
 function put(books, b, c, v, text) {
   if (b < 0 || b >= BOOKS.length || c < 1 || c > BOOKS[b][1] || v < 1) return;
@@ -76,8 +86,11 @@ export function parseZefania(xml) {
   for (const bm of xml.matchAll(/<BIBLEBOOK\b[^>]*\bbnumber="(\d+)"[^>]*>([\s\S]*?)<\/BIBLEBOOK>/gi)) {
     const b = Number(bm[1]) - 1;
     for (const cm of bm[2].matchAll(/<CHAPTER\b[^>]*\bcnumber="(\d+)"[^>]*>([\s\S]*?)<\/CHAPTER>/gi)) {
-      for (const vm of cm[2].matchAll(/<VERS\b[^>]*\bvnumber="(\d+)"[^>]*>([\s\S]*?)<\/VERS>/gi)) {
-        put(books, b, Number(cm[1]), Number(vm[1]), clean(vm[2]));
+      let heads = []; // <CAPTION>s seen since the last verse
+      for (const m of cm[2].matchAll(/<CAPTION\b[^>]*>([\s\S]*?)<\/CAPTION>|<VERS\b[^>]*\bvnumber="(\d+)"[^>]*>([\s\S]*?)<\/VERS>/gi)) {
+        if (m[2] === undefined) { const h = strip(m[1]); if (h) heads.push(h); continue; }
+        put(books, b, Number(cm[1]), Number(m[2]), withHeads(heads, clean(m[3])));
+        heads = [];
       }
     }
   }
@@ -93,7 +106,12 @@ export function toZefania(books, name) {
     out.push(`<BIBLEBOOK bnumber="${b + 1}">`);
     chapters.forEach((verses, c) => {
       if (!verses?.some(Boolean)) return;
-      out.push(`<CHAPTER cnumber="${c + 1}">` + verses.map((t, v) => (t ? `<VERS vnumber="${v + 1}">${esc(t)}</VERS>` : '')).join('') + '</CHAPTER>');
+      out.push(`<CHAPTER cnumber="${c + 1}">` + verses.map((t, v) => {
+        if (!t) return '';
+        const i = t.indexOf(HEAD);
+        const caps = i < 0 ? '' : t.slice(0, i).split('\n').map((h) => `<CAPTION vref="${v + 1}">${esc(h)}</CAPTION>`).join('');
+        return `${caps}<VERS vnumber="${v + 1}">${esc(i < 0 ? t : t.slice(i + 1))}</VERS>`;
+      }).join('') + '</CHAPTER>');
     });
     out.push('</BIBLEBOOK>');
   });

@@ -35,6 +35,24 @@ const rows = [...Array.from({ length: 120 }, (_, i) => ({ Book: 1, Chapter: 1 + 
   { Book: 43, Chapter: 3, Verse: 16, Scripture: 'For God so <FI>loved<Fi> the world.<RF>note<Rf>' }];
 assert.equal(fromRows(rows)[42][2][15], 'For God so loved the world.');
 assert.equal(detectFormat('KJV.bbl.mybible', ''), 'mysword');
+
+// Section headings (MySword <TS>…<Ts>) are kept apart from the verse, survive a Zefania backup, and are split off on load.
+{
+  const headRows = [...rows,
+    { Book: 1, Chapter: 37, Verse: 1, Scripture: '<TS>Joseph’s Dreams<Ts>Jacob lived in the land.<CM>' },
+    { Book: 1, Chapter: 37, Verse: 2, Scripture: '<TS>One<Ts><TS>Two<Ts>Text<RF>note<Rf>' }];
+  const hb = fromRows(headRows);
+  assert.equal(hb[0][36][0], 'Joseph’s Dreams\u001eJacob lived in the land.');
+  assert.equal(hb[0][36][1], 'One\nTwo\u001eText');
+  assert.deepEqual(parseZefania(toZefania(hb, 'H (H)')), hb);
+  const { registerBible, getBible, headingOf } = await import('./bible.js');
+  registerBible('imp-test', hb);
+  assert.equal(getBible('imp-test')[0][36][0], 'Jacob lived in the land.');
+  assert.equal(headingOf('imp-test', 0, 36, 0), 'Joseph’s Dreams');
+  assert.equal(headingOf('imp-test', 0, 36, 1), 'One\nTwo');
+  assert.equal(headingOf('imp-test', 0, 36, 2), undefined);
+  console.log('headings ok');
+}
 assert.equal(detectFormat('kjv.bblx', ''), 'esword');
 assert.equal(detectFormat('readme.txt', 'hello'), null);
 
