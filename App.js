@@ -332,6 +332,7 @@ export default function App() {
     Alert.alert('Restore from a backup?', 'Your notes, highlights, bookmarks, plan and settings on this phone will be replaced by the ones in the backup.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Choose backup', onPress: async () => {
+        setSheet(null); // an open Settings sheet left the "Restored" alert unable to take taps after the picker closed
         setImporting('Restoring…');
         try {
           const res = await restoreBackup();
