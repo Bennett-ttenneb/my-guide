@@ -1,7 +1,8 @@
-// A verse as a square picture (verse, reference, Lamp logo on brand orange) to share on WhatsApp, Instagram etc.
+// A verse as a square picture (verse, reference, Lamp logo on brand orange or a photo from the gallery) to share on WhatsApp, Instagram etc.
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
+import * as ImagePicker from 'expo-image-picker';
 import * as Sharing from 'expo-sharing';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 
@@ -11,6 +12,12 @@ const sizeFor = (len) => (len < 90 ? 26 : len < 180 ? 22 : len < 320 ? 18 : 15);
 export function VerseCardSheet({ verse, onClose }) {
   const card = useRef(null);
   const [busy, setBusy] = useState(false);
+  const [photo, setPhoto] = useState(null); // gallery photo uri, or null for plain orange
+
+  async function choosePhoto() {
+    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.9 });
+    if (!res.canceled && res.assets?.[0]) setPhoto(res.assets[0].uri);
+  }
 
   async function share() {
     setBusy(true);
@@ -32,6 +39,7 @@ export function VerseCardSheet({ verse, onClose }) {
         {verse && (
           <Pressable onPress={() => {}} style={s.wrap}>
             <View ref={card} collapsable={false} style={s.card}>
+              {photo && <><Image source={{ uri: photo }} style={StyleSheet.absoluteFill} resizeMode="cover" /><View style={s.shade} /></>}
               <Text style={s.quote}>“</Text>
               <Text style={[s.text, { fontSize: size, lineHeight: size * 1.4 }]} adjustsFontSizeToFit numberOfLines={14}>{verse.text}</Text>
               <Text style={s.ref}>{verse.ref}{verse.short ? `  ·  ${verse.short}` : ''}</Text>
@@ -39,6 +47,14 @@ export function VerseCardSheet({ verse, onClose }) {
                 <Image source={require('./assets/android-icon-foreground.png')} style={s.logo} />
                 <Text style={s.brandText}>Lamp</Text>
               </View>
+            </View>
+            <View style={s.backgrounds}>
+              <Pressable onPress={() => setPhoto(null)} style={[s.bgChoice, !photo && s.bgOn]} accessibilityRole="button" accessibilityLabel="Orange background">
+                <View style={s.orangeDot} /><Text style={s.bgText}>Orange</Text>
+              </Pressable>
+              <Pressable onPress={choosePhoto} style={[s.bgChoice, !!photo && s.bgOn]} accessibilityRole="button" accessibilityLabel="Choose a photo background">
+                <Icon name="image-outline" size={18} color="#fff" /><Text style={s.bgText}>{photo ? 'Change photo' : 'Choose photo'}</Text>
+              </Pressable>
             </View>
             <View style={s.buttons}>
               <Pressable onPress={onClose} style={[s.button, s.cancel]} accessibilityRole="button">
@@ -58,13 +74,19 @@ export function VerseCardSheet({ verse, onClose }) {
 const s = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'center', padding: 20 },
   wrap: { alignItems: 'stretch' },
-  card: { aspectRatio: 1, backgroundColor: '#C2410C', borderRadius: 4, padding: 28, justifyContent: 'center' },
+  card: { aspectRatio: 1, backgroundColor: '#C2410C', borderRadius: 4, padding: 28, justifyContent: 'center', overflow: 'hidden' },
+  shade: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.45)' }, // keeps white text readable on bright photos
   quote: { position: 'absolute', top: 6, left: 20, fontSize: 90, color: 'rgba(255,255,255,0.25)', fontFamily: 'serif' },
-  text: { color: '#fff', fontFamily: 'serif', textAlign: 'center' },
+  text: { color: '#fff', fontFamily: 'serif', textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 6 },
   ref: { color: '#ffedd5', fontSize: 15, fontWeight: '700', textAlign: 'center', marginTop: 16, letterSpacing: 0.5 },
   brand: { position: 'absolute', bottom: 12, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   logo: { width: 40, height: 40 },
   brandText: { color: 'rgba(255,255,255,0.85)', fontSize: 13, fontWeight: '600', marginLeft: -4 },
+  backgrounds: { flexDirection: 'row', gap: 10, marginTop: 14 },
+  bgChoice: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' },
+  bgOn: { borderColor: '#fff', backgroundColor: 'rgba(255,255,255,0.15)' },
+  orangeDot: { width: 18, height: 18, borderRadius: 9, backgroundColor: '#C2410C', borderWidth: 1, borderColor: '#fff' },
+  bgText: { color: '#fff', fontSize: 15 },
   buttons: { flexDirection: 'row', justifyContent: 'flex-end', marginTop: 16, gap: 12 },
   button: { flexDirection: 'row', alignItems: 'center', height: 44, paddingHorizontal: 20, borderRadius: 22, backgroundColor: '#fff' },
   shareText: { color: '#C2410C', fontSize: 16, fontWeight: '700' },
