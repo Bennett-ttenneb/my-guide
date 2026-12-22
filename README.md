@@ -33,7 +33,7 @@ Get the latest APK from the **[Releases page](https://github.com/Bennett-ttenneb
 - Verse of the day home-screen widget
 - Memory verses: learn verses by heart with practice that fades the words out (gaps, then first letters, then from memory), brought back on a schedule
 - Prayer journal: keep a list of what you're praying for, mark prayers answered with a note, and pray through the list aloud
-- Share a verse as text or as a square picture card (verse, reference and Lamp logo on orange or one of your own photos)
+- Share a verse as text or as a square picture card (verse, reference and Lamp logo on orange, one of 12 built-in nature photos, or one of your own photos)
 - Share notes as text or PDF, with the linked verses written out
 - A new devotional every day (reading, reflection and verse), with earlier days to look back on
 - 24 topical prayers and devotionals built from scripture (financial breakthrough, spiritual warfare, healing, protection, peace, and more)

@@ -165,7 +165,7 @@ export default function Settings({ visible, state, streak, voices, onChange, onS
         </Pressable>
 
         <Text style={styles.credit}>Lamp · made by BBotnics Industries</Text>
-        <Text style={styles.footnote}>Bible texts from eBible.org: public domain, except where a licence is shown in the translation list. Natural voices: Piper models. Speech to text: Kroko ASR by Banafo (CC BY-SA 4.0). Both run on sherpa-onnx. Cross-references: OpenBible.info (CC BY).</Text>
+        <Text style={styles.footnote}>Bible texts from eBible.org: public domain, except where a licence is shown in the translation list. Natural voices: Piper models. Speech to text: Kroko ASR by Banafo (CC BY-SA 4.0). Both run on sherpa-onnx. Cross-references: OpenBible.info (CC BY). Picture backgrounds: free photos from Unsplash.</Text>
         <View style={styles.legal}>
           {[['Privacy policy', 'PRIVACY.md'], ['Terms of use', 'TERMS.md']].map(([label, file]) => (
             <Pressable key={file} onPress={() => Linking.openURL(`https://github.com/Bennett-ttenneb/my-guide/blob/main/${file}`)} style={styles.linkBtn} accessibilityRole="link">

@@ -1,22 +1,32 @@
-// A verse as a square picture (verse, reference, Lamp logo on brand orange or a photo from the gallery) to share on WhatsApp, Instagram etc.
+// A verse as a square picture (verse, reference, Lamp logo on brand orange, a built-in nature photo or one from the gallery) to share on WhatsApp, Instagram etc.
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import * as ImagePicker from 'expo-image-picker';
 import * as Sharing from 'expo-sharing';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 
 // Smaller text for longer verses; adjustsFontSizeToFit shrinks the longest ones further.
+// Built-in backgrounds: free photos from Unsplash (unsplash.com/license), cropped square.
+const STOCK = [
+  ['Mountains', require('./assets/cards/mountains.jpg')], ['Sunset sea', require('./assets/cards/sea.jpg')],
+  ['Shore', require('./assets/cards/shore.jpg')], ['Hills', require('./assets/cards/hills.jpg')],
+  ['Forest', require('./assets/cards/forest.jpg')], ['Wheat', require('./assets/cards/wheat.jpg')],
+  ['Lake', require('./assets/cards/lake.jpg')], ['Clouds', require('./assets/cards/clouds.jpg')],
+  ['Waterfall', require('./assets/cards/waterfall.jpg')], ['Wildflowers', require('./assets/cards/flowers.jpg')],
+  ['Stars', require('./assets/cards/stars.jpg')], ['Dunes', require('./assets/cards/dunes.jpg')],
+];
+
 const sizeFor = (len) => (len < 90 ? 26 : len < 180 ? 22 : len < 320 ? 18 : 15);
 
 export function VerseCardSheet({ verse, onClose }) {
   const card = useRef(null);
   const [busy, setBusy] = useState(false);
-  const [photo, setPhoto] = useState(null); // gallery photo uri, or null for plain orange
+  const [photo, setPhoto] = useState(null); // image source: a built-in photo, { uri } from the gallery, or null for plain orange
 
   async function choosePhoto() {
     const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.9 });
-    if (!res.canceled && res.assets?.[0]) setPhoto(res.assets[0].uri);
+    if (!res.canceled && res.assets?.[0]) setPhoto({ uri: res.assets[0].uri });
   }
 
   async function share() {
@@ -39,7 +49,7 @@ export function VerseCardSheet({ verse, onClose }) {
         {verse && (
           <Pressable onPress={() => {}} style={s.wrap}>
             <View ref={card} collapsable={false} style={s.card}>
-              {photo && <><Image source={{ uri: photo }} style={StyleSheet.absoluteFill} resizeMode="cover" /><View style={s.shade} /></>}
+              {photo && <><Image source={photo} style={StyleSheet.absoluteFill} resizeMode="cover" /><View style={s.shade} /></>}
               <Text style={s.quote}>“</Text>
               <Text style={[s.text, { fontSize: size, lineHeight: size * 1.4 }]} adjustsFontSizeToFit numberOfLines={14}>{verse.text}</Text>
               <Text style={s.ref}>{verse.ref}{verse.short ? `  ·  ${verse.short}` : ''}</Text>
@@ -52,10 +62,17 @@ export function VerseCardSheet({ verse, onClose }) {
               <Pressable onPress={() => setPhoto(null)} style={[s.bgChoice, !photo && s.bgOn]} accessibilityRole="button" accessibilityLabel="Orange background">
                 <View style={s.orangeDot} /><Text style={s.bgText}>Orange</Text>
               </Pressable>
-              <Pressable onPress={choosePhoto} style={[s.bgChoice, !!photo && s.bgOn]} accessibilityRole="button" accessibilityLabel="Choose a photo background">
-                <Icon name="image-outline" size={18} color="#fff" /><Text style={s.bgText}>{photo ? 'Change photo' : 'Choose photo'}</Text>
+              <Pressable onPress={choosePhoto} style={[s.bgChoice, !!photo?.uri && s.bgOn]} accessibilityRole="button" accessibilityLabel="Choose one of your photos">
+                <Icon name="image-outline" size={18} color="#fff" /><Text style={s.bgText}>{photo?.uri ? 'Change my photo' : 'My photo'}</Text>
               </Pressable>
             </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.stock}>
+              {STOCK.map(([name, src]) => (
+                <Pressable key={name} onPress={() => setPhoto(src)} accessibilityRole="button" accessibilityLabel={`${name} background`} accessibilityState={{ selected: photo === src }}>
+                  <Image source={src} style={[s.thumb, photo === src && s.thumbOn]} />
+                </Pressable>
+              ))}
+            </ScrollView>
             <View style={s.buttons}>
               <Pressable onPress={onClose} style={[s.button, s.cancel]} accessibilityRole="button">
                 <Text style={s.cancelText}>Cancel</Text>
@@ -87,6 +104,9 @@ const s = StyleSheet.create({
   bgOn: { borderColor: '#fff', backgroundColor: 'rgba(255,255,255,0.15)' },
   orangeDot: { width: 18, height: 18, borderRadius: 9, backgroundColor: '#C2410C', borderWidth: 1, borderColor: '#fff' },
   bgText: { color: '#fff', fontSize: 15 },
+  stock: { gap: 8, paddingTop: 12 },
+  thumb: { width: 56, height: 56, borderRadius: 8, borderWidth: 2, borderColor: 'transparent' },
+  thumbOn: { borderColor: '#fff' },
   buttons: { flexDirection: 'row', justifyContent: 'flex-end', marginTop: 16, gap: 12 },
   button: { flexDirection: 'row', alignItems: 'center', height: 44, paddingHorizontal: 20, borderRadius: 22, backgroundColor: '#fff' },
   shareText: { color: '#C2410C', fontSize: 16, fontWeight: '700' },
