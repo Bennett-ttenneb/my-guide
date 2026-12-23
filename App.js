@@ -21,6 +21,7 @@ import Memory from './Memory';
 import { newMemory } from './memorize';
 import { TRANSLATIONS, getBible, headingOf, redOf } from './bible';
 import { godSpans, segments } from './godWords';
+import ReadingStats from './ReadingStats';
 import { refName, verseKey } from './nav';
 import { COLORS } from './colors';
 import Navigator from './Navigator';
@@ -652,8 +653,9 @@ export default function App() {
       </Modal>
 
       <Settings visible={sheet === 'settings'} state={state} streak={streak} voices={voices}
-        onChange={update} onStopReading={stop} onClose={() => setSheet(null)} onOpenPlan={() => setSheet('plan')}
+        onChange={update} onStopReading={stop} onClose={() => setSheet(null)} onOpenPlan={() => setSheet('plan')} onOpenStats={() => setSheet('stats')}
         onBackup={backupAll} onRestore={restoreAll} />
+      <ReadingStats visible={sheet === 'stats'} state={state} onClose={() => setSheet('settings')} />
       <PlanView visible={sheet === 'plan'} state={state} onClose={() => setSheet(null)}
         onMark={(n) => update((s) => markThrough(s, n))}
         onOpen={(p) => p && go(p)}

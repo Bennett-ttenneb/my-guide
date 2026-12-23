@@ -12,7 +12,7 @@ import { chapterName, dayKey, perDay, PLAN_ORDERS, planDays, planMaxDays, planPr
 const PRESETS = [['2 years', 730], ['1 year', 365], ['6 months', 182], ['90 days', 90], ['30 days', 30]];
 const THEMES = [['auto', 'Match phone'], ['light', 'Light'], ['dark', 'Dark']];
 
-export default function Settings({ visible, state, streak, voices, onChange, onStopReading, onClose, onOpenPlan, onBackup, onRestore }) {
+export default function Settings({ visible, state, streak, voices, onChange, onStopReading, onClose, onOpenPlan, onOpenStats, onBackup, onRestore }) {
   const c = useTheme();
   const styles = useMemo(() => makeStyles(c), [c]);
   const [voicesOpen, setVoicesOpen] = useState(false);
@@ -82,6 +82,9 @@ export default function Settings({ visible, state, streak, voices, onChange, onS
         <Text style={styles.section}>Reading plan</Text>
         <Pressable onPress={onOpenPlan} style={styles.planBtn} accessibilityRole="button">
           <Text style={styles.planBtnText}><Icon name="calendar-month-outline" size={17} color={c.accent} />  Open plan: days, catch-up and progress</Text>
+        </Pressable>
+        <Pressable onPress={onOpenStats} style={styles.planBtn} accessibilityRole="button">
+          <Text style={styles.planBtnText}><Icon name="chart-bar" size={17} color={c.accent} />  Reading stats: calendar, streaks and how much you've read</Text>
         </Pressable>
         <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${Math.round(planProgress(state) * 100)}%` }]} /></View>
         <Text style={styles.muted}>{Math.round(planProgress(state) * 100)}% done · {perDay(state.plan) === 1 ? '1 chapter' : `about ${perDay(state.plan)} chapters`} a day · finish in {planDays(state.plan)} days</Text>

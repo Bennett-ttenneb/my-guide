@@ -49,7 +49,19 @@ export function finishToday(state, today = new Date()) {
   const yesterday = new Date(today);
   yesterday.setDate(today.getDate() - 1);
   const streak = state.lastDay === dayKey(yesterday) ? state.streak + 1 : 1;
-  return { ...state, lastDay: key, streak, best: Math.max(state.best, streak), chapter: dayEnd(state.plan, daysDone(state.plan, state.chapter) + 1) };
+  return logRead(state, { ...state, lastDay: key, streak, best: Math.max(state.best, streak), chapter: dayEnd(state.plan, daysDone(state.plan, state.chapter) + 1) }, today);
+}
+
+// Adds the plan days just finished (state → next) to the reading log: readLog counts chapters per day,
+// readChapters keeps every chapter ever read as "book.chapter", for the stats screen. Unmarking keeps the log.
+export function logRead(state, next, today = new Date()) {
+  const from = daysDone(state.plan, state.chapter);
+  const to = daysDone(next.plan, next.chapter);
+  if (to <= from) return next;
+  const read = range(from + 1, to).flatMap((n) => dayChapters(next.plan, n)).map(({ book, chapter }) => `${book}.${chapter}`);
+  const key = dayKey(today);
+  return { ...next, readLog: { ...state.readLog, [key]: (state.readLog?.[key] ?? 0) + read.length },
+    readChapters: [...new Set([...(state.readChapters ?? []), ...read])] };
 }
 
 // Streak to show: a missed day means it is already broken.
@@ -141,7 +153,7 @@ export const dayChapters = (plan, n) => partsOf(plan).flatMap((part) => part.sli
 // Marks plan days 1..n as read (or unmarks down to n). Reaching today's day counts for the streak.
 export function markThrough(state, n, today = new Date()) {
   const { day } = planStatus(state, today);
-  const next = { ...state, chapter: dayEnd(state.plan, n) };
+  const next = logRead(state, { ...state, chapter: dayEnd(state.plan, n) }, today);
   const key = dayKey(today);
   if (n >= day && state.lastDay !== key) {
     const streak = currentStreak(state, today) + 1;

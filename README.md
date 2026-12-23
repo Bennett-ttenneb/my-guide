@@ -38,6 +38,7 @@ Get the latest APK from the **[Releases page](https://github.com/Bennett-ttenneb
 - Memory verses: learn verses by heart with practice that fades the words out (gaps, then first letters, then from memory), brought back on a schedule
 - Prayer journal: keep a list of what you're praying for, mark prayers answered with a note, and pray through the list aloud
 - Search your notes and prayers from the Notes tab
+- Reading stats (Settings → Reading stats): streaks, days and chapters read this year, a calendar of days read, chapters a month, and how much of the Bible you've covered
 - Share a verse as text or as a square picture card (verse, reference and Lamp logo on orange, one of 12 built-in nature photos, or one of your own photos)
 - Share notes as text or PDF, with the linked verses written out
 - A new devotional every day (reading, reflection and verse), with earlier days to look back on
@@ -87,6 +88,7 @@ node update.test.mjs   # version comparison for the update notice
 | `transcribe.js`, `spoken.js` | Speech to text, and finding spoken scripture references |
 | `bibleImport.js`, `bibleStore.js` | Importing Bible files from other apps |
 | `PlanView.js`, `daily.js` | Reading plan screen and daily devotional |
+| `ReadingStats.js`, `stats.js` | Reading stats screen and the numbers behind it (reading log kept by `plan.js`) |
 | `Memory.js`, `memorize.js` | Memory verses tab and its practice schedule |
 | `PrayerJournal.js` | Prayer journal in the Devotions tab |
 | `notePdf.js`, `models.js` | Note PDF export; model downloads |
